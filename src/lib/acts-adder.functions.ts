@@ -1,6 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import { isEmptyEngineer } from "./acts-adder";
+import { isEmptyEngineer, engineerStatusFor } from "./acts-adder";
 
 // Private "add engineers" link: guarded by ENGINEER_ADDER_CODE (separate from the dashboard password).
 // The adder can only create engineers (always pending review) and edit the ones added through this link.
@@ -53,7 +53,7 @@ const AdderInput = z.object({
 const SELF = "self";
 const Phone = z.string().trim().transform((v) => v.replace(/\D/g, "")).pipe(z.string().min(6).max(15));
 /** Writes the row; `via` decides which rows may be edited. Self mode edits only its own pending row by phone. */
-async function saveRow(data: z.infer<typeof AdderInput>, via: string, ownPhone?: string) {
+async function saveRow(data: z.infer<typeof AdderInput>, via: string, ownPhone?: string, status: "pending" | "approved" = "pending") {
   const sb = await db();
   const { code: _c, id, new_options, ...r } = data;
   const row = {
@@ -69,7 +69,7 @@ async function saveRow(data: z.infer<typeof AdderInput>, via: string, ownPhone?:
     if (error) throw new Error(error.message);
     if (!hit?.length) throw new Error("لا يمكن تعديل هذا المهندس");
   } else {
-    const { error } = await sb.from("acts_engineers").insert({ ...row, kind: "engineer", status: "pending", added_via: via });
+    const { error } = await sb.from("acts_engineers").insert({ ...row, kind: "engineer", status, added_via: via });
     if (error) throw new Error(error.message);
   }
   const opts = (["location", "service", "specialty"] as const).flatMap((k) => new_options[k].map((value) => ({ kind: k, value })));
@@ -108,3 +108,17 @@ export const adderSaveEngineer = createServerFn({ method: "POST" })
     return v;
   })
   .handler(async ({ data }) => { check(data.code); return saveRow(data, VIA); });
+
+/** Dashboard "add engineer": same form as the join link, saved approved (DASHBOARD_PASSWORD). */
+export const adminAddEngineer = createServerFn({ method: "POST" })
+  .inputValidator((d) => {
+    const v = AdderInput.extend({ pw: z.string().max(200) }).parse(d);
+    if (isEmptyEngineer(v)) throw new Error("املأ أي معلومة قبل الحفظ");
+    return v;
+  })
+  .handler(async ({ data }) => {
+    const real = process.env["DASHBOARD_PASSWORD"];
+    if (!real || data.pw !== real) throw new Error("غير مصرح");
+    const { pw: _p, ...rest } = data;
+    return saveRow({ ...rest, id: null }, "admin", undefined, engineerStatusFor("admin"));
+  });

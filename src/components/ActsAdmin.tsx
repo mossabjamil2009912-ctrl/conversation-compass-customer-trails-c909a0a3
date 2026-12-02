@@ -1,5 +1,6 @@
 import { useBackLayer } from "@/lib/use-back-layer";
 import { FloatingAppWindow } from "@/components/FloatingAppWindow";
+import { AdminAddEngineer } from "@/components/EngineerForm";
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -44,7 +45,8 @@ export function ActsAdmin({ pw, onOpenChat, onOpenApp }: { pw: string; onOpenCha
       {sub === "survey" && <Surveys rows={d.requests.filter(isSurvey)} onOpenChat={onOpenChat} />}
       {sub === "requests" && <Requests pw={pw} d={{ ...d, requests: d.requests.filter((r) => !isSurvey(r)) }} refresh={refresh} />}
       {sub === "reviews" && <Reviews pw={pw} d={d} refresh={refresh} />}
-      {edit && <EngForm pw={pw} eng={edit === "new" ? null : edit} onClose={() => setEdit(null)} refresh={refresh} />}
+      {edit === "new" && <AdminAddEngineer pw={pw} onClose={() => setEdit(null)} onSaved={() => { refresh(); setEdit(null); }} />}
+      {edit && edit !== "new" && <EngForm pw={pw} eng={edit} onClose={() => setEdit(null)} refresh={refresh} />}
     </div>
   );
 }

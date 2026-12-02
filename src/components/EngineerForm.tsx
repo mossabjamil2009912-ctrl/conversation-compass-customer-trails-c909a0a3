@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { Camera, Plus, X, Check, Pencil, MapPin, LocateFixed, ImagePlus, LogOut, GraduationCap, Wrench, Clock, Briefcase, Users, ChevronDown, Search, type LucideIcon } from "lucide-react";
-import { adderCheck, adderOptions, adderListMine, adderSaveEngineer, joinOptions, joinLoad, joinSave } from "@/lib/acts-adder.functions";
+import { adderCheck, adderOptions, adderListMine, adderSaveEngineer, joinOptions, joinLoad, joinSave, adminAddEngineer } from "@/lib/acts-adder.functions";
 import { actsUpload } from "@/lib/acts.functions";
 import { SPECIALTIES, SERVICE_GROUPS, GOVERNORATES, ENG_STATUS } from "@/lib/acts-data";
 import { useBackLayer } from "@/lib/use-back-layer";
@@ -52,13 +52,14 @@ function Gate({ onOk }: { onOk: (c: string) => void }) {
   );
 }
 
-function Adder({ code, phone, onLogout }: { code?: string; phone?: string; onLogout: () => void }) {
+function Adder({ code, phone, onLogout, admin }: { code?: string; phone?: string; onLogout: () => void; admin?: { pw: string; onSaved: () => void } }) {
   const self = phone !== undefined;
+  const adminSave = useServerFn(adminAddEngineer);
   const qc = useQueryClient();
   const loadOpts = useServerFn(adderOptions), loadMine = useServerFn(adderListMine), saveAdder = useServerFn(adderSaveEngineer), up = useServerFn(actsUpload);
   const jOpts = useServerFn(joinOptions), jLoad = useServerFn(joinLoad), jSave = useServerFn(joinSave);
-  const opts = useQuery({ queryKey: ["adder-options", self], queryFn: () => self ? jOpts() : loadOpts({ data: { code: code ?? "" } }) });
-  const mine = useQuery({ queryKey: ["adder-mine"], queryFn: () => loadMine({ data: { code: code ?? "" } }), enabled: !self });
+  const opts = useQuery({ queryKey: ["adder-options", self || !!admin], queryFn: () => self || admin ? jOpts() : loadOpts({ data: { code: code ?? "" } }) });
+  const mine = useQuery({ queryKey: ["adder-mine"], queryFn: () => loadMine({ data: { code: code ?? "" } }), enabled: !self && !admin });
   const own = useQuery({ queryKey: ["join-own", phone], queryFn: () => jLoad({ data: { phone: phone ?? "" } }), enabled: self });
   const [f, setF] = useState<Form>(() => self ? { ...blank(), phone: phone ?? "" } : blank());
   const [done, setDone] = useState(false);
@@ -68,7 +69,7 @@ function Adder({ code, phone, onLogout }: { code?: string; phone?: string; onLog
   const [mineOpen, setMineOpen] = useState(false);
   const [newOpts, setNewOpts] = useState({ location: [] as string[], service: [] as string[], specialty: [] as string[] });
 
-  const draftKey = self ? `${DRAFT_KEY}-self-${phone}` : DRAFT_KEY;
+  const draftKey = admin ? `${DRAFT_KEY}-admin` : self ? `${DRAFT_KEY}-self-${phone}` : DRAFT_KEY;
   useEffect(() => { try { const d = localStorage.getItem(draftKey); if (d) setF({ ...blank(), ...JSON.parse(d) }); } catch { /* ignore broken draft */ } }, [draftKey]);
   useEffect(() => { const e = own.data; if (e && !localStorage.getItem(draftKey)) setF(toForm(e)); }, [own.data, draftKey]);
   useEffect(() => { if (!done) localStorage.setItem(draftKey, JSON.stringify(f)); }, [f, draftKey]);
@@ -89,10 +90,10 @@ function Adder({ code, phone, onLogout }: { code?: string; phone?: string; onLog
       code: code ?? "", id: f.id, name: f.name, phone: f.phone, email: f.email, photo_url: f.photo_url, specialty: f.specialty,
       years_exp: f.years_exp ? Math.max(0, Math.min(70, parseInt(f.years_exp) || 0)) : null, services: f.services, skills: f.skills, tools: f.tools,
       governorate: f.governorate, city: f.city, extra_locations: f.extra_locations, bio: f.bio, projects: f.projects, new_options: newOpts,
-    }; return self ? jSave({ data: { ...d, phone: phone ?? "" } }) : saveAdder({ data: d }); },
-    onSuccess: () => { setDone(true); if (!self) setF(blank()); setNewOpts({ location: [], service: [], specialty: [] }); localStorage.removeItem(draftKey); qc.invalidateQueries({ queryKey: ["join-own"] }); qc.invalidateQueries({ queryKey: ["adder-mine"] }); qc.invalidateQueries({ queryKey: ["adder-options"] }); window.scrollTo({ top: 0 }); },
+    }; if (admin) return adminSave({ data: { ...d, pw: admin.pw } }); return self ? jSave({ data: { ...d, phone: phone ?? "" } }) : saveAdder({ data: d }); },
+    onSuccess: () => { if (admin) { localStorage.removeItem(draftKey); qc.invalidateQueries({ queryKey: ["adder-options"] }); admin.onSaved(); return; } setDone(true); if (!self) setF(blank()); setNewOpts({ location: [], service: [], specialty: [] }); localStorage.removeItem(draftKey); qc.invalidateQueries({ queryKey: ["join-own"] }); qc.invalidateQueries({ queryKey: ["adder-mine"] }); qc.invalidateQueries({ queryKey: ["adder-options"] }); window.scrollTo({ top: 0 }); },
   });
-  if (!self && m.error && /الرمز غير صحيح/.test((m.error as Error).message)) onLogout();
+  if (!self && !admin && m.error && /الرمز غير صحيح/.test((m.error as Error).message)) onLogout();
   if (self && done) return <JoinDone onEdit={() => setDone(false)} onLogout={onLogout} />;
 
   const specialties = [...new Set([...SPECIALTIES, ...(opts.data?.specialty ?? []), ...newOpts.specialty])];
@@ -118,7 +119,7 @@ function Adder({ code, phone, onLogout }: { code?: string; phone?: string; onLog
     <div dir="rtl" className="mx-auto flex h-dvh max-w-2xl flex-col gap-3 overflow-hidden bg-background p-3">
       <header className="flex items-center justify-between">
         <h1 className="text-base font-bold">{self ? (f.id ? "تعديل طلب الانضمام" : "سجّل بياناتك") : f.id ? "تعديل مهندس" : "إضافة مهندس"} — ACTES</h1>
-        <button type="button" onClick={onLogout} className="inline-flex items-center gap-1 text-xs text-muted-foreground"><LogOut className="h-3 w-3" />خروج</button>
+        <button type="button" onClick={onLogout} className="inline-flex items-center gap-1 text-xs text-muted-foreground">{admin ? <><X className="h-3 w-3" />إغلاق</> : <><LogOut className="h-3 w-3" />خروج</>}</button>
       </header>
       <div className="h-1 overflow-hidden rounded-full bg-muted"><div className="h-full bg-primary transition-all" style={{ width: `${(filled / 7) * 100}%` }} /></div>
 
@@ -144,7 +145,7 @@ function Adder({ code, phone, onLogout }: { code?: string; phone?: string; onLog
           <Picker icon={Wrench} label="الخدمات" multi value={f.services} groups={[...SERVICE_GROUPS, ...(customServices.length ? [["خدمات أخرى", customServices] as [string, string[]]] : [])]} onChange={(v) => set("services", v)} addLabel="خدمة أخرى" onAdd={(v) => { remember("service", v); if (!f.services.includes(v)) toggle("services", v); }} />
           <label className="flex w-full items-center gap-3 bg-card px-3 py-2"><Clock className="h-4 w-4 shrink-0 text-primary" /><span className="flex-1 text-sm font-semibold">سنوات الخبرة</span><input className="w-16 rounded-lg border border-border bg-background px-2 py-1 text-center text-sm outline-none focus:border-primary" inputMode="numeric" aria-label="سنوات الخبرة" value={f.years_exp} onChange={(e) => set("years_exp", e.target.value.replace(/\D/g, "").slice(0, 2))} /></label>
           <RowBtn icon={Briefcase} label="المشاريع السابقة" value={f.projects.length ? `${f.projects.length} ${f.projects.length > 2 ? "مشاريع" : "مشروع"}` : "إضافة"} onClick={() => setProjOpen(true)} />
-          {!self && <RowBtn icon={Users} label="المهندسون الذين أضفتهم" value={mine.data ? String(mine.data.length) : ""} onClick={() => setMineOpen(true)} />}
+          {!self && !admin && <RowBtn icon={Users} label="المهندسون الذين أضفتهم" value={mine.data ? String(mine.data.length) : ""} onClick={() => setMineOpen(true)} />}
         </div>
       </section>
       <div className="flex-1" />
@@ -193,6 +194,12 @@ const toForm = (e: Row): Form => ({ id: e.id, name: e.name, phone: e.phone, emai
 
 const JOIN_KEY = "actes-join-phone";
 /** Public self-registration: the engineer enters with their phone number only, no code. */
+/** Dashboard window: the same form as the join link, saved as approved. */
+export function AdminAddEngineer({ pw, onClose, onSaved }: { pw: string; onClose: () => void; onSaved: () => void }) {
+  useBackLayer(true, onClose);
+  return <div className="fixed inset-0 z-50 bg-background"><Adder admin={{ pw, onSaved }} onLogout={onClose} /></div>;
+}
+
 export function JoinEngineers() {
   const [phone, setPhone] = useState<string | null>(null);
   useEffect(() => { setPhone(sessionStorage.getItem(JOIN_KEY)); }, []);

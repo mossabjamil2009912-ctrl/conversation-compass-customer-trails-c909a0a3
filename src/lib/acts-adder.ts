@@ -7,3 +7,8 @@ export function isEmptyEngineer(d: EngDraft) {
   return ![d.name, d.phone, d.email, d.photo_url, d.specialty, d.governorate, d.city, d.bio].some(t) && !d.years_exp &&
     !(d.services?.length || d.skills?.length || d.tools?.length || d.extra_locations?.length || d.projects?.length);
 }
+
+/** Engineers added from the dashboard are approved at once; link/self registrations wait for review. */
+export function engineerStatusFor(via: "admin" | "adder" | "self"): "pending" | "approved" {
+  return via === "admin" ? "approved" : "pending";
+}
