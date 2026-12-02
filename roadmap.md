@@ -6,4 +6,4 @@
 - [x] Update viewer iframe permission hints in its GitHub repository; verified commit cd10d60.
 - [x] Run permission/cache tests (48 passed) and exercise commercial sizing inside an iframe with cookies blocked (86,000 kWh/month; Solis options visible on desktop/mobile).
 - [x] Refresh the data backup and commit the application changes.
-- [ ] Reconnect GitHub API and n8n in the new workspace
+- [x] Reconnect GitHub API and n8n in the new workspace
