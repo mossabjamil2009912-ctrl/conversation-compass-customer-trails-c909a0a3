@@ -3794,5 +3794,341 @@
   "sort": 124,
   "updated_at": "2026-11-30T04:55:29.708541+00:00",
   "auto_rules": []
+ },
+ {
+  "key": "grid_30_2",
+  "kind": "item",
+  "category": "grid_panels",
+  "category_title": null,
+  "name": "لوحة AC Protection Grid 30kw",
+  "unit": "حبه",
+  "price": 0.0,
+  "label": null,
+  "pdf_url": null,
+  "specs": [
+   "قاطع رئيسي MCCB 4P 125A",
+   "قاطع فرعي MCCB 4P 63A عدد (2)",
+   "مانع صواعق AC SPD 4P 40kA",
+   "لوحة حديد مطلي مقاوم للصدأ"
+  ],
+  "active": true,
+  "sort": 341,
+  "updated_at": "2026-12-02T18:21:21.69795+00",
+  "auto_rules": []
+ },
+ {
+  "key": "grid_30_3",
+  "kind": "item",
+  "category": "grid_panels",
+  "category_title": null,
+  "name": "لوحة AC Protection Grid 30kw",
+  "unit": "حبه",
+  "price": 0.0,
+  "label": null,
+  "pdf_url": null,
+  "specs": [
+   "قاطع رئيسي MCCB 4P 175A",
+   "قاطع فرعي MCCB 4P 63A عدد (3)",
+   "مانع صواعق AC SPD 4P 40kA",
+   "لوحة حديد مطلي مقاوم للصدأ"
+  ],
+  "active": true,
+  "sort": 342,
+  "updated_at": "2026-12-02T18:21:21.69795+00",
+  "auto_rules": []
+ },
+ {
+  "key": "grid_30_4",
+  "kind": "item",
+  "category": "grid_panels",
+  "category_title": null,
+  "name": "لوحة AC Protection Grid 30kw",
+  "unit": "حبه",
+  "price": 0.0,
+  "label": null,
+  "pdf_url": null,
+  "specs": [
+   "قاطع رئيسي MCCB 4P 250A",
+   "قاطع فرعي MCCB 4P 63A عدد (4)",
+   "مانع صواعق AC SPD 4P 40kA",
+   "لوحة حديد مطلي مقاوم للصدأ"
+  ],
+  "active": true,
+  "sort": 343,
+  "updated_at": "2026-12-02T18:21:21.69795+00",
+  "auto_rules": []
+ },
+ {
+  "key": "grid_50_2",
+  "kind": "item",
+  "category": "grid_panels",
+  "category_title": null,
+  "name": "لوحة AC Protection Grid 50kw",
+  "unit": "حبه",
+  "price": 0.0,
+  "label": null,
+  "pdf_url": null,
+  "specs": [
+   "قاطع رئيسي MCCB 4P 200A",
+   "قاطع فرعي MCCB 4P 100A عدد (2)",
+   "مانع صواعق AC SPD 4P 40kA",
+   "لوحة حديد مطلي مقاوم للصدأ"
+  ],
+  "active": true,
+  "sort": 344,
+  "updated_at": "2026-12-02T18:21:21.69795+00",
+  "auto_rules": []
+ },
+ {
+  "key": "grid_50_3",
+  "kind": "item",
+  "category": "grid_panels",
+  "category_title": null,
+  "name": "لوحة AC Protection Grid 50kw",
+  "unit": "حبه",
+  "price": 0.0,
+  "label": null,
+  "pdf_url": null,
+  "specs": [
+   "قاطع رئيسي MCCB 4P 300A",
+   "قاطع فرعي MCCB 4P 100A عدد (3)",
+   "مانع صواعق AC SPD 4P 40kA",
+   "لوحة حديد مطلي مقاوم للصدأ"
+  ],
+  "active": true,
+  "sort": 345,
+  "updated_at": "2026-12-02T18:21:21.69795+00",
+  "auto_rules": []
+ },
+ {
+  "key": "grid_50_4",
+  "kind": "item",
+  "category": "grid_panels",
+  "category_title": null,
+  "name": "لوحة AC Protection Grid 50kw",
+  "unit": "حبه",
+  "price": 0.0,
+  "label": null,
+  "pdf_url": null,
+  "specs": [
+   "قاطع رئيسي MCCB 4P 400A",
+   "قاطع فرعي MCCB 4P 100A عدد (4)",
+   "مانع صواعق AC SPD 4P 40kA",
+   "لوحة حديد مطلي مقاوم للصدأ"
+  ],
+  "active": true,
+  "sort": 346,
+  "updated_at": "2026-12-02T18:21:21.69795+00",
+  "auto_rules": []
+ },
+ {
+  "key": "grid_80_2",
+  "kind": "item",
+  "category": "grid_panels",
+  "category_title": null,
+  "name": "لوحة AC Protection Grid 80kw",
+  "unit": "حبه",
+  "price": 0.0,
+  "label": null,
+  "pdf_url": null,
+  "specs": [
+   "قاطع رئيسي MCCB 4P 400A",
+   "قاطع فرعي MCCB 4P 160A عدد (2)",
+   "مانع صواعق AC SPD 4P 40kA",
+   "لوحة حديد مطلي مقاوم للصدأ"
+  ],
+  "active": true,
+  "sort": 347,
+  "updated_at": "2026-12-02T18:21:21.69795+00",
+  "auto_rules": []
+ },
+ {
+  "key": "grid_80_3",
+  "kind": "item",
+  "category": "grid_panels",
+  "category_title": null,
+  "name": "لوحة AC Protection Grid 80kw",
+  "unit": "حبه",
+  "price": 0.0,
+  "label": null,
+  "pdf_url": null,
+  "specs": [
+   "قاطع رئيسي MCCB 4P 600A",
+   "قاطع فرعي MCCB 4P 160A عدد (3)",
+   "مانع صواعق AC SPD 4P 40kA",
+   "لوحة حديد مطلي مقاوم للصدأ"
+  ],
+  "active": true,
+  "sort": 348,
+  "updated_at": "2026-12-02T18:21:21.69795+00",
+  "auto_rules": []
+ },
+ {
+  "key": "grid_80_4",
+  "kind": "item",
+  "category": "grid_panels",
+  "category_title": null,
+  "name": "لوحة AC Protection Grid 80kw",
+  "unit": "حبه",
+  "price": 0.0,
+  "label": null,
+  "pdf_url": null,
+  "specs": [
+   "قاطع رئيسي MCCB 4P 630A",
+   "قاطع فرعي MCCB 4P 160A عدد (4)",
+   "مانع صواعق AC SPD 4P 40kA",
+   "لوحة حديد مطلي مقاوم للصدأ"
+  ],
+  "active": true,
+  "sort": 349,
+  "updated_at": "2026-12-02T18:21:21.69795+00",
+  "auto_rules": []
+ },
+ {
+  "key": "grid_125_2",
+  "kind": "item",
+  "category": "grid_panels",
+  "category_title": null,
+  "name": "لوحة AC Protection Grid 125kw",
+  "unit": "حبه",
+  "price": 0.0,
+  "label": null,
+  "pdf_url": null,
+  "specs": [
+   "قاطع رئيسي MCCB 4P 600A",
+   "قاطع فرعي MCCB 4P 250A عدد (2)",
+   "مانع صواعق AC SPD 4P 40kA",
+   "لوحة حديد مطلي مقاوم للصدأ"
+  ],
+  "active": true,
+  "sort": 350,
+  "updated_at": "2026-12-02T18:21:21.69795+00",
+  "auto_rules": []
+ },
+ {
+  "key": "grid_125_3",
+  "kind": "item",
+  "category": "grid_panels",
+  "category_title": null,
+  "name": "لوحة AC Protection Grid 125kw",
+  "unit": "حبه",
+  "price": 0.0,
+  "label": null,
+  "pdf_url": null,
+  "specs": [
+   "قاطع رئيسي MCCB 4P 800A",
+   "قاطع فرعي MCCB 4P 250A عدد (3)",
+   "مانع صواعق AC SPD 4P 40kA",
+   "لوحة حديد مطلي مقاوم للصدأ"
+  ],
+  "active": true,
+  "sort": 351,
+  "updated_at": "2026-12-02T18:21:21.69795+00",
+  "auto_rules": []
+ },
+ {
+  "key": "grid_125_4",
+  "kind": "item",
+  "category": "grid_panels",
+  "category_title": null,
+  "name": "لوحة AC Protection Grid 125kw",
+  "unit": "حبه",
+  "price": 0.0,
+  "label": null,
+  "pdf_url": null,
+  "specs": [
+   "قاطع رئيسي MCCB 4P 1000A",
+   "قاطع فرعي MCCB 4P 250A عدد (4)",
+   "مانع صواعق AC SPD 4P 40kA",
+   "لوحة حديد مطلي مقاوم للصدأ"
+  ],
+  "active": true,
+  "sort": 352,
+  "updated_at": "2026-12-02T18:21:21.69795+00",
+  "auto_rules": []
+ },
+ {
+  "key": "grid_30_5",
+  "kind": "item",
+  "category": "grid_panels",
+  "category_title": null,
+  "name": "لوحة AC Protection Grid 30kw",
+  "unit": "حبه",
+  "price": 0.0,
+  "label": null,
+  "pdf_url": null,
+  "specs": [
+   "قاطع رئيسي MCCB 4P 300A",
+   "قاطع فرعي MCCB 4P 63A عدد (5)",
+   "مانع صواعق AC SPD 4P 40kA",
+   "لوحة حديد مطلي مقاوم للصدأ"
+  ],
+  "active": true,
+  "sort": 344,
+  "updated_at": "2026-12-02T18:41:09.116446+00",
+  "auto_rules": []
+ },
+ {
+  "key": "grid_50_5",
+  "kind": "item",
+  "category": "grid_panels",
+  "category_title": null,
+  "name": "لوحة AC Protection Grid 50kw",
+  "unit": "حبه",
+  "price": 0.0,
+  "label": null,
+  "pdf_url": null,
+  "specs": [
+   "قاطع رئيسي MCCB 4P 500A",
+   "قاطع فرعي MCCB 4P 100A عدد (5)",
+   "مانع صواعق AC SPD 4P 40kA",
+   "لوحة حديد مطلي مقاوم للصدأ"
+  ],
+  "active": true,
+  "sort": 347,
+  "updated_at": "2026-12-02T18:41:09.116446+00",
+  "auto_rules": []
+ },
+ {
+  "key": "grid_80_5",
+  "kind": "item",
+  "category": "grid_panels",
+  "category_title": null,
+  "name": "لوحة AC Protection Grid 80kw",
+  "unit": "حبه",
+  "price": 0.0,
+  "label": null,
+  "pdf_url": null,
+  "specs": [
+   "قاطع رئيسي MCCB 4P 800A",
+   "قاطع فرعي MCCB 4P 160A عدد (5)",
+   "مانع صواعق AC SPD 4P 40kA",
+   "لوحة حديد مطلي مقاوم للصدأ"
+  ],
+  "active": true,
+  "sort": 350,
+  "updated_at": "2026-12-02T18:41:09.116446+00",
+  "auto_rules": []
+ },
+ {
+  "key": "grid_125_5",
+  "kind": "item",
+  "category": "grid_panels",
+  "category_title": null,
+  "name": "لوحة AC Protection Grid 125kw",
+  "unit": "حبه",
+  "price": 0.0,
+  "label": null,
+  "pdf_url": null,
+  "specs": [
+   "قاطع رئيسي MCCB 4P 1250A",
+   "قاطع فرعي MCCB 4P 250A عدد (5)",
+   "مانع صواعق AC SPD 4P 40kA",
+   "لوحة حديد مطلي مقاوم للصدأ"
+  ],
+  "active": true,
+  "sort": 353,
+  "updated_at": "2026-12-02T18:41:09.116446+00",
+  "auto_rules": []
  }
 ]
