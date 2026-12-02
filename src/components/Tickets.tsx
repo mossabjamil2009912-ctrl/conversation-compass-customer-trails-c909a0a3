@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { Phone, MapPin, Wrench, Image as ImageIcon } from "lucide-react";
-import { listTickets, updateTicket, draftVendorQuery, replyTicket } from "@/lib/crm.functions";
+import { Phone, MapPin, Wrench, Image as ImageIcon, Trash2 } from "lucide-react";
+import { listTickets, updateTicket, deleteTicket, draftVendorQuery, replyTicket } from "@/lib/crm.functions";
 import { offlineQuery } from "@/lib/offline-cache";
 
 type St = "open" | "in_progress" | "resolved";
@@ -20,6 +20,7 @@ export function useTickets(pw: string) {
 export function Tickets({ pw }: { pw: string }) {
   const { data: tickets = [], refetch } = useTickets(pw);
   const update = useServerFn(updateTicket);
+  const delT = useServerFn(deleteTicket);
   const [tab, setTab] = useState<St>("open");
   const [busy, setBusy] = useState<string | null>(null);
   const [err, setErr] = useState("");
@@ -31,6 +32,14 @@ export function Tickets({ pw }: { pw: string }) {
     const assigned = status === "in_progress" ? prompt("اسم المهندس المسؤول (اختياري)") ?? undefined : undefined;
     setBusy(id); setErr("");
     try { await update({ data: { pw, id, status, assigned_to: assigned || undefined } }); await refetch(); }
+    catch (x) { setErr(x instanceof Error ? x.message : "حدث خطأ"); }
+    finally { setBusy(null); }
+  }
+
+  async function remove(id: string, no: string) {
+    if (!confirm(`حذف التذكرة ${no} نهائياً؟`)) return;
+    setBusy(id); setErr("");
+    try { await delT({ data: { pw, id } }); await refetch(); }
     catch (x) { setErr(x instanceof Error ? x.message : "حدث خطأ"); }
     finally { setBusy(null); }
   }
@@ -68,6 +77,7 @@ export function Tickets({ pw }: { pw: string }) {
             <div className="flex gap-2">
               {t.status === "open" && <button disabled={busy === t.id} onClick={() => act(t.id, "in_progress")} className="flex-1 rounded-lg bg-primary py-1.5 text-sm text-primary-foreground disabled:opacity-60">استلام</button>}
               {t.status !== "resolved" && <button disabled={busy === t.id} onClick={() => act(t.id, "resolved")} className="flex-1 rounded-lg border border-border py-1.5 text-sm disabled:opacity-60">تم الحل</button>}
+              <button disabled={busy === t.id} onClick={() => remove(t.id, t.ticket_no)} aria-label="حذف" className="flex items-center gap-1 rounded-lg border border-destructive/40 px-3 py-1.5 text-sm text-destructive disabled:opacity-60"><Trash2 className="h-4 w-4" />حذف</button>
             </div>
             {t.status !== "resolved" && <VendorBox pw={pw} id={t.id} onDone={() => refetch()} />}
           </li>

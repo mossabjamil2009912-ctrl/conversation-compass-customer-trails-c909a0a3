@@ -331,6 +331,16 @@ export const updateTicket = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
+export const deleteTicket = createServerFn({ method: "POST" })
+  .inputValidator((d) => z.object({ pw: z.string(), id: z.string().uuid() }).parse(d))
+  .handler(async ({ data }) => {
+    check(data.pw);
+    const { supabaseAdmin } = await import("@/lib/db.server");
+    const { error } = await supabaseAdmin.from("support_tickets").delete().eq("id", data.id);
+    if (error) throw new Error(error.message);
+    return { ok: true };
+  });
+
 // Stage 3: draft a technical inquiry for the manufacturer (staff only, never sent to the customer).
 export const draftVendorQuery = createServerFn({ method: "POST" })
   .inputValidator((d) => z.object({ pw: z.string(), id: z.string().uuid() }).parse(d))
