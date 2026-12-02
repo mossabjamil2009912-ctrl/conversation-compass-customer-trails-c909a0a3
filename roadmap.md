@@ -7,3 +7,6 @@
 - [x] Run permission/cache tests (48 passed) and exercise commercial sizing inside an iframe with cookies blocked (86,000 kWh/month; Solis options visible on desktop/mobile).
 - [x] Refresh the data backup and commit the application changes.
 - [x] Reconnect GitHub API and n8n in the new workspace
+- [ ] Reconnect GitHub API and n8n in the new workspace (again)
+- [ ] Search official datasheets for remaining empty battery/inverter facets
+- [ ] Export full data snapshot to data/backup and commit
