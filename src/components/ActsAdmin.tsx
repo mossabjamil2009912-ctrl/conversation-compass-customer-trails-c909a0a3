@@ -5,7 +5,7 @@ import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { Phone, MessageCircle, Copy, ExternalLink, Search, Plus, Trash2, Pencil } from "lucide-react";
-import { actsAdminData, actsSetEngineer, actsUpdateRequest, actsModerate, actsSaveEngineer, actsDeleteEngineer } from "@/lib/acts.functions";
+import { actsAdminData, actsSetEngineer, actsUpdateRequest, actsModerate, actsSaveEngineer, actsDeleteEngineer, actsDeleteRequest } from "@/lib/acts.functions";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { offlineQuery } from "@/lib/offline-cache";
 import { REQ_STATUS, ENG_STATUS, SPECIALTIES, GOVERNORATES, ALL_SERVICES } from "@/lib/acts-data";
@@ -42,7 +42,7 @@ export function ActsAdmin({ pw, onOpenChat, onOpenApp }: { pw: string; onOpenCha
       {sub === "regs" && <EngList onOpenChat={onOpenChat} onEdit={setEdit} pw={pw} rows={pending} refresh={refresh} empty="لا توجد طلبات تسجيل جديدة." />}
       {sub === "engineers" && <div className="flex justify-end"><button className={`${sm} inline-flex items-center gap-1 border-primary text-primary`} onClick={() => setEdit("new")}><Plus className="h-3 w-3" />إضافة مهندس</button></div>}
       {sub === "engineers" && <EngList onEdit={setEdit} pw={pw} rows={d.engineers.filter((e) => e.status !== "pending" && e.kind === "engineer")} refresh={refresh} empty="لا يوجد مهندسون بعد." />}
-      {sub === "survey" && <Surveys rows={d.requests.filter(isSurvey)} onOpenChat={onOpenChat} />}
+      {sub === "survey" && <Surveys pw={pw} refresh={refresh} rows={d.requests.filter(isSurvey)} onOpenChat={onOpenChat} />}
       {sub === "requests" && <Requests pw={pw} d={{ ...d, requests: d.requests.filter((r) => !isSurvey(r)) }} refresh={refresh} />}
       {sub === "reviews" && <Reviews pw={pw} d={d} refresh={refresh} />}
       {edit === "new" && <AdminAddEngineer pw={pw} onClose={() => setEdit(null)} onSaved={() => { refresh(); setEdit(null); }} />}
@@ -103,9 +103,29 @@ function EngList({ pw, rows, refresh, empty, onOpenChat, onEdit }: { pw: string;
   </div>;
 }
 
-function Surveys({ rows, onOpenChat }: { rows: Data["requests"]; onOpenChat?: ((phone: string, name: string) => void) | undefined }) {
+function Surveys({ pw, refresh, rows, onOpenChat }: { pw: string; refresh: () => void; rows: Data["requests"]; onOpenChat?: ((phone: string, name: string) => void) | undefined }) {
+  const del = useServerFn(actsDeleteRequest);
+  const [confirm, setConfirm] = useState<Data["requests"][number] | null>(null);
+  const [busy, setBusy] = useState(false);
+  useBackLayer(confirm !== null, () => setConfirm(null));
+  const doDel = async () => {
+    if (!confirm) return;
+    setBusy(true);
+    try { await del({ data: { pw, id: confirm.id } }); setConfirm(null); refresh(); } catch (e) { alert((e as Error).message); } finally { setBusy(false); }
+  };
+  const dialog = confirm && <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm" onClick={() => !busy && setConfirm(null)}>
+    <div dir="rtl" className="w-full max-w-sm rounded-2xl bg-card p-5 text-center shadow-2xl" onClick={(ev) => ev.stopPropagation()}>
+      <div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-full bg-destructive/10"><Trash2 className="h-7 w-7 text-destructive" /></div>
+      <p className="text-lg font-bold">حذف طلب قياس الأحمال</p>
+      <p className="mt-1 text-sm text-muted-foreground">سيتم حذف طلب <b className="text-foreground">{confirm.name ?? "عميل"}</b> نهائياً ولا يمكن التراجع.</p>
+      <div className="mt-5 flex gap-2">
+        <button disabled={busy} onClick={() => setConfirm(null)} className="flex-1 rounded-xl border border-border px-3 py-2.5 text-sm font-medium">إلغاء</button>
+        <button disabled={busy} onClick={doDel} className="flex-1 rounded-xl bg-destructive px-3 py-2.5 text-sm font-bold text-destructive-foreground disabled:opacity-60">{busy ? "جارٍ الحذف..." : "حذف"}</button>
+      </div>
+    </div>
+  </div>;
   if (!rows.length) return <p className="text-sm text-muted-foreground">لا توجد طلبات قياس أحمال بعد.</p>;
-  return <div className="space-y-2">{rows.map((r) => {
+  return <div className="space-y-2">{dialog}{rows.map((r) => {
     const sys = r.description.replace(/\[طلب قياس أحمال\]/, "").replace(/الموقع:.*$/, "").replace(/[\[\]]/g, "").trim();
     const loc = [r.governorate, r.city, r.location].filter(Boolean).join(" - ");
     const Row = ({ k, v, ltr }: { k: string; v: string; ltr?: boolean }) => <div className="flex justify-between gap-2 border-b border-border py-1.5 last:border-0"><span className="text-muted-foreground">{k}</span><b dir={ltr ? "ltr" : undefined}>{v || "—"}</b></div>;
@@ -117,7 +137,10 @@ function Surveys({ rows, onOpenChat }: { rows: Data["requests"]; onOpenChat?: ((
         <Row k="الموقع" v={loc} />
         <Row k="النظام" v={sys} />
       </div>
-      <button className={`${sm} mt-2 inline-flex w-full items-center justify-center gap-1 border-primary bg-primary text-primary-foreground`} onClick={() => onOpenChat?.(r.phone, r.name ?? "عميل")}><MessageCircle className="h-3 w-3" />فتح المحادثة</button>
+      <div className="mt-2 flex gap-2">
+        <button className={`${sm} inline-flex flex-1 items-center justify-center gap-1 border-primary bg-primary text-primary-foreground`} onClick={() => onOpenChat?.(r.phone, r.name ?? "عميل")}><MessageCircle className="h-3 w-3" />فتح المحادثة</button>
+        <button className={`${sm} inline-flex items-center justify-center gap-1 border-destructive text-destructive`} onClick={() => setConfirm(r)}><Trash2 className="h-3 w-3" />حذف</button>
+      </div>
     </div>;
   })}</div>;
 }

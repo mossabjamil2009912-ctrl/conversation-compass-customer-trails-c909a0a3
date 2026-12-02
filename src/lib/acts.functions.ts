@@ -270,3 +270,16 @@ export const actsDeleteEngineer = createServerFn({ method: "POST" })
     if (error) throw new Error(error.message);
     return { ok: true };
   });
+
+export const actsDeleteRequest = createServerFn({ method: "POST" })
+  .inputValidator((d) => z.object({ pw: z.string(), id: z.string().uuid() }).parse(d))
+  .handler(async ({ data }) => {
+    check(data.pw);
+    const sb = await db();
+    const { data: revs } = await sb.from("acts_reviews").select("id").eq("request_id", data.id);
+    const ids = (revs ?? []).map((r) => r.id);
+    if (ids.length) { await sb.from("acts_review_reports").delete().in("review_id", ids); await sb.from("acts_reviews").delete().in("id", ids); }
+    const { error } = await sb.from("acts_service_requests").delete().eq("id", data.id);
+    if (error) throw new Error(error.message);
+    return { ok: true };
+  });
