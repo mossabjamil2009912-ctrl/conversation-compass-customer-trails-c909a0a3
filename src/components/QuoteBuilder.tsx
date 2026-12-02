@@ -439,6 +439,7 @@ export function QuoteBuilder({ pw, initialCustomerId, userMode = false }: { pw: 
   const [periods, setPeriods] = useState<HourPeriod[]>([{ from: 8, to: 22 }]);
   // User mode follows the bot: value → day/night → result; the day/night button runs the quote.
   const [dnPicked, setDnPicked] = useState(false);
+  const [dnChosen, setDnChosen] = useState<number | "hours" | null>(null);
   const [go, setGo] = useState(0);
   const [presetTitle, setPresetTitle] = useState("");
   const [batDone, setBatDone] = useState(false);
@@ -746,15 +747,16 @@ export function QuoteBuilder({ pw, initialCustomerId, userMode = false }: { pw: 
     if (show) void generate(next);
   };
   const [shownOnce, setShownOnce] = useState(false);
+  const unPick = () => { setDnPicked(false); if (!(path === "com" && comM === "kwh" && kwhUnit === "hour")) setDnMode(dnChosen === "hours" ? "hours" : "preset"); };
   const uBack = () => {
     setMsg(null);
     if (uQuote || uBat || uExtra) {
       if (uQuote && hasExtras) { applyExtras({ gnd: false, lp: false, mount: null, grid: false }, false); return setExtrasDone(false); }
       if (uExtra || (uQuote && (lvBat || hvBase))) return setBatDone(false);
       clearResult();
-      if (lastEq && dnLate) { setDnPicked(false); setEq(lastEq); setBrandPick(null); return; }
+      if (lastEq && dnLate) { unPick(); setEq(lastEq); setBrandPick(null); return; }
       if (lastEq) { setEq(lastEq); setBrandPick(null); return; }
-      setDnPicked(false); return;
+      unPick(); return;
     }
     if (pendPick) { setPendPick(null); return; }
     if (eq) {
@@ -763,10 +765,11 @@ export function QuoteBuilder({ pw, initialCustomerId, userMode = false }: { pw: 
       if (loadOpts) return setLoadOpts(null);
       if (invMode) return setInvMode(null);
       if (eq.type === "com" && volt) return setVolt(null);
-      setEq(null); setDnPicked(false); if (dnLate) { setDnLate(false); setValOk(false); } return;
+      setEq(null); unPick(); if (dnLate) { setDnLate(false); setValOk(false); } return;
     }
-    if (invs) { if (invKw) return setInvKw(null); setInvs(null); setDnPicked(false); return; }
-    if (dnPicked) return setDnPicked(false);
+    if (invs) { if (invKw) return setInvKw(null); setInvs(null); unPick(); return; }
+    if (dnPicked) return unPick();
+    if (dnMode === "hours" && dnChosen !== "hours" && !(path === "com" && comM === "kwh" && kwhUnit === "hour")) return setDnMode("preset");
     if (valOk) return setValOk(false);
     if (path === "com" && comM) { setComM(null); setKwhUnit("month"); setDnMode("preset"); setDaily(""); return; }
     setPath(null); setComM(null); setKwhUnit("month"); setDnMode("preset"); setDaily("");
@@ -774,7 +777,7 @@ export function QuoteBuilder({ pw, initialCustomerId, userMode = false }: { pw: 
   const startOver = () => {
     setShownOnce(false); setMsg(null); clearResult(); setBatDone(false); setPendPick(null); setExtrasDone(false); setExtraSel({ gnd: false, lp: false, mount: null, grid: false });
     setEq(null); setBrandPick(null); setBrandSel(null); setLoadOpts(null); setInvMode(null); setVolt(null);
-    setInvs(null); setInvKw(null); setDnPicked(false); setDnLate(false); setValOk(false);
+    setInvs(null); setInvKw(null); setDnPicked(false); setDnChosen(null); setDnLate(false); setValOk(false);
     setPath(null); setComM(null); setKwhUnit("month"); setDnMode("preset"); setPeriods([{ from: 8, to: 22 }]); setDaily("");
   };
   useBackLayer(Boolean(userMode && path), uBack);
@@ -840,13 +843,13 @@ export function QuoteBuilder({ pw, initialCustomerId, userMode = false }: { pw: 
           <h2 className={`flex items-center gap-2 text-lg font-bold ${userMode ? "justify-center" : ""}`}><FilePlus2 className="h-5 w-5 text-primary" />إنشاء عرض سعر</h2>
           <div className={userMode ? "flex flex-col gap-3" : "mr-auto flex flex-wrap items-center gap-1"}>
             {userMode ? (!path ? <><div className="text-sm font-bold">اختر نوع النظام:</div><div className="grid grid-cols-2 gap-3">{(["res", "com"] as const).map((k) => (
-              <Button key={k} type="button" variant="outline" onClick={() => { setPath(k); setDnPicked(false); setValOk(false); clearResult(); setLastEq(null); if (k === "res" && dn === 30) setDn(50); setDnMode("preset"); setKwhUnit("month"); setComM(null); setTiers(null); setInvs(null); setInvKw(null); setEq(null); setDaily(""); }} className="h-14 text-base font-bold">{k === "res" ? "سكني" : "تجاري"}</Button>
+              <Button key={k} type="button" variant="outline" onClick={() => { setPath(k); setDnPicked(false); setDnChosen(null); setValOk(false); clearResult(); setLastEq(null); if (k === "res" && dn === 30) setDn(50); setDnMode("preset"); setKwhUnit("month"); setComM(null); setTiers(null); setInvs(null); setInvKw(null); setEq(null); setDaily(""); }} className="h-14 text-base font-bold">{k === "res" ? "سكني" : "تجاري"}</Button>
             ))}</div></> : <button type="button" onClick={uBack} className="self-start rounded-lg bg-muted px-3 py-1.5 text-xs font-bold">→ رجوع</button>) : (["res", "com"] as const).map((k) => (
               <Button key={k} type="button" size="sm" variant={path === k ? "default" : "secondary"} onClick={() => { setPath(path === k ? null : k); if (k === "res" && dn === 30) setDn(50); setDnMode("preset"); setKwhUnit("month"); setComM(null); setTiers(null); setInvs(null); setInvKw(null); setEq(null); setDaily(""); }} className="font-bold">{k === "res" ? "سكني" : "تجاري"}</Button>
             ))}
             {userMode && path === "com" && !comM && <div className="text-sm font-bold">ما متوسط استهلاكك للطاقة؟</div>}
             {path === "com" && (!userMode || !comM) && <div className={userMode ? "grid grid-cols-1 gap-2" : "contents"}>{(["bill", "kwh", "diesel"] as const).map((m) => (
-              <button key={m} type="button" onClick={() => { setComM(m); setKwhUnit("month"); setDnMode("preset"); setDaily(""); setDnPicked(false); setValOk(false); clearResult(); }} className={`rounded-lg border font-semibold ${userMode ? "h-12 text-sm" : "px-2 py-1.5 text-xs"} ${comM === m ? "border-primary bg-primary/10 text-primary" : "bg-card"}`}>{userMode ? (m === "bill" ? "فاتورة شهرية (ريال)" : m === "kwh" ? "استهلاك (كيلووات)" : "استهلاك الديزل (لتر)") : m === "bill" ? "فاتورة" : m === "kwh" ? "استهلاك (ك.و)" : "الديزل"}</button>
+              <button key={m} type="button" onClick={() => { setComM(m); setKwhUnit("month"); setDnMode("preset"); setDaily(""); setDnPicked(false); setDnChosen(null); setValOk(false); clearResult(); }} className={`rounded-lg border font-semibold ${userMode ? "h-12 text-sm" : "px-2 py-1.5 text-xs"} ${comM === m ? "border-primary bg-primary/10 text-primary" : "bg-card"}`}>{userMode ? (m === "bill" ? "فاتورة شهرية (ريال)" : m === "kwh" ? "استهلاك (كيلووات)" : "استهلاك الديزل (لتر)") : m === "bill" ? "فاتورة" : m === "kwh" ? "استهلاك (ك.و)" : "الديزل"}</button>
             ))}</div>}
             {!userMode && path === "com" && comM === "kwh" && (
               <div className="flex items-center gap-1">
@@ -871,7 +874,7 @@ export function QuoteBuilder({ pw, initialCustomerId, userMode = false }: { pw: 
                   </div>
                 )}
                 {userMode && !valOk && <div className="text-sm font-bold">{path === "res" || comM === "bill" ? "كم تدفع الفاتورة الشهرية بالريال اليمني؟" : comM === "kwh" ? (kwhUnit === "month" ? "كم استهلاكك الشهري بالكيلووات؟" : kwhUnit === "day" ? "كم استهلاكك اليومي بالكيلووات؟" : "ما متوسط الحمل بالكيلووات في الساعة؟") : "كم لتر ديزل تستهلك شهرياً؟"}</div>}
-                {!(userMode && valOk) && <input autoFocus onKeyDown={(e) => { if (userMode && !valOk && e.key === "Enter") { e.preventDefault(); e.currentTarget.form?.querySelector<HTMLButtonElement>("[data-continue]")?.click(); } }} value={daily} onChange={(e) => { setDaily(e.target.value.replace(/[^\d.]/g, "")); if (userMode) { setDnPicked(false); clearResult(); setEq(null); setInvs(null); } }} inputMode="decimal" placeholder={path === "res" || comM === "bill" ? "الفاتورة الشهرية (ريال)" : comM === "kwh" ? (kwhUnit === "month" ? "الاستهلاك الشهري (كيلووات)" : kwhUnit === "day" ? "الاستهلاك اليومي (كيلووات)" : "الحمل في الساعة (كيلووات)") : "الديزل الشهري (لتر)"} className={userMode ? "h-14 w-full rounded-lg border bg-card px-3 text-center text-base" : "w-40 rounded-lg border bg-card px-2 py-1.5 text-xs"} />}
+                {!(userMode && valOk) && <input autoFocus onKeyDown={(e) => { if (userMode && !valOk && e.key === "Enter") { e.preventDefault(); e.currentTarget.form?.querySelector<HTMLButtonElement>("[data-continue]")?.click(); } }} value={daily} onChange={(e) => { setDaily(e.target.value.replace(/[^\d.]/g, "")); if (userMode) { setDnPicked(false); setDnChosen(null); clearResult(); setEq(null); setInvs(null); } }} inputMode="decimal" placeholder={path === "res" || comM === "bill" ? "الفاتورة الشهرية (ريال)" : comM === "kwh" ? (kwhUnit === "month" ? "الاستهلاك الشهري (كيلووات)" : kwhUnit === "day" ? "الاستهلاك اليومي (كيلووات)" : "الحمل في الساعة (كيلووات)") : "الديزل الشهري (لتر)"} className={userMode ? "h-14 w-full rounded-lg border bg-card px-3 text-center text-base" : "w-40 rounded-lg border bg-card px-2 py-1.5 text-xs"} />}
                 {userMode && !valOk && path === "com" && comM === "kwh" && kwhUnit === "hour" && (
                   <HoursPicker periods={periods} onChange={setPeriods} dailyPreview={Number(daily) > 0 ? Number(daily) * opHours : null} />
                 )}
@@ -880,7 +883,7 @@ export function QuoteBuilder({ pw, initialCustomerId, userMode = false }: { pw: 
                   <div className="text-sm font-bold">اختر نسبة الاستهلاك</div>
                   <div className="text-xs text-muted-foreground">اختر النسبة الأقرب لاستخدامك بين النهار والليل (إذا استخدامك بالليل أكثر، نقترح لك منظومة ببطاريات أكبر)</div>
                   <div className="grid gap-2">{([[30, "☀️ نهار 70٪ / ليل 30٪"], [50, "⚖️ نهار 50٪ / ليل 50٪"], [70, "🌙 نهار 30٪ / ليل 70٪"]] as const).filter(([v]) => !(path === "res" && v === 30)).map(([v, label]) => (
-                    <Button key={v} type="button" variant={dnPicked && !useHours && dn === v ? "default" : "outline"} aria-pressed={dnPicked && !useHours && dn === v} className="h-12 text-sm font-bold" onClick={() => { setDnMode("preset"); setDn(v); setDnPicked(true); setGo((g) => g + 1); }}>{label}</Button>
+                    <Button key={v} type="button" variant={!useHours && dnChosen === v ? "default" : "outline"} aria-pressed={!useHours && dnChosen === v} className="h-12 text-sm font-bold" onClick={() => { setDnMode("preset"); setDn(v); setDnChosen(v); setDnPicked(true); setGo((g) => g + 1); }}>{label}</Button>
                   ))}
                   {path === "com" && (
                     <Button type="button" variant={dnMode === "hours" ? "default" : "outline"} className="h-12 text-sm font-bold" onClick={() => setDnMode("hours")}>🕒 حسب ساعات التشغيل</Button>
@@ -888,7 +891,7 @@ export function QuoteBuilder({ pw, initialCustomerId, userMode = false }: { pw: 
                   {path === "com" && dnMode === "hours" && (
                     <div className="flex flex-col gap-2">
                       <HoursPicker periods={periods} onChange={setPeriods} />
-                      <Button type="button" disabled={opHours === 0} className="h-12 text-sm font-bold" onClick={() => { setDnPicked(true); setGo((g) => g + 1); }}>متابعة بالساعات المحددة</Button>
+                      <Button type="button" disabled={opHours === 0} className="h-12 text-sm font-bold" onClick={() => { setDnChosen("hours"); setDnPicked(true); setGo((g) => g + 1); }}>متابعة بالساعات المحددة</Button>
                     </div>
                   )}
                 </> : <button type="submit" className="rounded-lg bg-primary px-2 py-1.5 text-xs font-bold text-primary-foreground">عرض</button>}
@@ -914,7 +917,7 @@ export function QuoteBuilder({ pw, initialCustomerId, userMode = false }: { pw: 
             <div className="text-sm font-bold">اختر نسبة الاستهلاك</div>
             <div className="text-xs text-muted-foreground">اختر النسبة الأقرب لاستخدامك بين النهار والليل (إذا استخدامك بالليل أكثر، نقترح لك منظومة ببطاريات أكبر)</div>
             <div className="grid gap-2">{([[30, "☀️ نهار 70٪ / ليل 30٪"], [50, "⚖️ نهار 50٪ / ليل 50٪"], [70, "🌙 نهار 30٪ / ليل 70٪"]] as const).filter(([v]) => !(eq?.type !== "com" && v === 30)).map(([v, label]) => (
-              <Button key={v} type="button" variant="outline" className="h-12 text-sm font-bold" onClick={() => { setDnMode("preset"); setDn(v); setDnPicked(true); pickInv(pendPick, F.night[v]); }}>{label}</Button>
+              <Button key={v} type="button" variant="outline" className="h-12 text-sm font-bold" onClick={() => { setDnMode("preset"); setDn(v); setDnChosen(v); setDnPicked(true); pickInv(pendPick, F.night[v]); }}>{label}</Button>
             ))}
             {eq?.type === "com" && (
               <Button type="button" variant={dnMode === "hours" ? "default" : "outline"} className="h-12 text-sm font-bold" onClick={() => setDnMode("hours")}>🕒 حسب ساعات التشغيل</Button>
@@ -922,7 +925,7 @@ export function QuoteBuilder({ pw, initialCustomerId, userMode = false }: { pw: 
             {eq?.type === "com" && dnMode === "hours" && (
               <div className="flex flex-col gap-2">
                 <HoursPicker periods={periods} onChange={setPeriods} />
-                <Button type="button" disabled={opHours === 0} className="h-12 text-sm font-bold" onClick={() => { setDnPicked(true); pickInv(pendPick, hoursNightPct); }}>متابعة بالساعات المحددة</Button>
+                <Button type="button" disabled={opHours === 0} className="h-12 text-sm font-bold" onClick={() => { setDnChosen("hours"); setDnPicked(true); pickInv(pendPick, hoursNightPct); }}>متابعة بالساعات المحددة</Button>
               </div>
             )}
           </div>
