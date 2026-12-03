@@ -41,20 +41,16 @@ describe("study SMS dispatch", () => {
     mocks.update.mockReturnValue({ eq: vi.fn().mockResolvedValue({ error: null }) });
   }
 
-  it("sends the notice first, then the link message after finding the uploaded system PDF", async () => {
+  it("sends one message: ACTES- and the link after finding the uploaded system PDF", async () => {
     prepare();
     const fetchMock = vi.fn().mockResolvedValue({ ok: true, text: async () => "{}" });
     vi.stubGlobal("fetch", fetchMock);
     expect(await send({ data: { code: "abcdefgh", origin: "https://conversation-compass-customer-trails.lovable.app" } })).toEqual({ ok: true });
-    expect(fetchMock).toHaveBeenCalledTimes(2);
-    const bodies = fetchMock.mock.calls.map((c) => {
-      const p = JSON.parse((c[1] as { body: string }).body) as { to: string; body: string; channel: string };
-      expect(p.to).toBe("+967773903901");
-      expect(p.channel).toBe("sms");
-      return p.body;
-    });
-    expect(bodies[0]).toBe("أكتس لأنظمة الطاقة وحلولها\nملف منظومتك جاهز ...\nللاستفسار : 773903901");
-    expect(bodies[1]).toBe("https://conversation-compass-customer-trails.lovable.app/s/abcdefgh");
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    const p = JSON.parse((fetchMock.mock.calls[0]?.[1] as { body: string }).body) as { to: string; body: string; channel: string };
+    expect(p.to).toBe("+967773903901");
+    expect(p.channel).toBe("sms");
+    expect(p.body).toBe("ACTES-\nhttps://conversation-compass-customer-trails.lovable.app/s/abcdefgh");
     expect(mocks.update).toHaveBeenCalledWith({ status: "sent", error: null });
   });
 

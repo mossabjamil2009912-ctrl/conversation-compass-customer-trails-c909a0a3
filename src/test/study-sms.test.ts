@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { normalizeYemeniPhone, studyIntroBody, studyLinkBody, SMS_SINGLE_PART_LIMIT } from "@/lib/study-sms";
+import { normalizeYemeniPhone, studySmsBody } from "@/lib/study-sms";
 
 describe("study SMS", () => {
   it("accepts Yemeni mobiles 77/78/73/71/70 in any common form", () => {
@@ -12,19 +12,14 @@ describe("study SMS", () => {
     expect(normalizeYemeniPhone("753903901")).toBeNull();
     expect(normalizeYemeniPhone("77390390")).toBeNull();
   });
-  it("first message: company name, ready notice and inquiry number", () => {
-    expect(studyIntroBody()).toBe("أكتس لأنظمة الطاقة وحلولها\nملف منظومتك جاهز ...\nللاستفسار : 773903901");
+  it("one message: ACTES- then the system-file link", () => {
+    expect(studySmsBody("https://conversation-compass-customer-trails.lovable.app/s/abcdefgh")).toBe("ACTES-\nhttps://conversation-compass-customer-trails.lovable.app/s/abcdefgh");
   });
-  it("second message is the link alone", () => {
-    expect(studyLinkBody("https://conversation-compass-customer-trails.lovable.app/s/abcdefgh")).toBe("https://conversation-compass-customer-trails.lovable.app/s/abcdefgh");
+  it("stays within one 160-character SMS", () => {
+    expect(studySmsBody("https://conversation-compass-customer-trails.lovable.app/s/abcdefgh").length).toBeLessThanOrEqual(160);
   });
-  it("each message fits one 70-character Arabic SMS", () => {
-    expect(SMS_SINGLE_PART_LIMIT).toBe(70);
-    expect(studyIntroBody().length).toBeLessThanOrEqual(70);
-    expect(studyLinkBody("https://conversation-compass-customer-trails.lovable.app/s/abcdefgh").length).toBeLessThanOrEqual(160);
-  });
-  it("refuses a long link rather than sending multiple SMS parts", () => {
-    expect(() => studyLinkBody("https://x.app/s/" + "a".repeat(160))).toThrow();
-    expect(() => studyLinkBody("رابط")).toThrow();
+  it("refuses a too-long or non-Latin link rather than splitting", () => {
+    expect(() => studySmsBody("https://x.app/s/" + "a".repeat(160))).toThrow();
+    expect(() => studySmsBody("رابط")).toThrow();
   });
 });

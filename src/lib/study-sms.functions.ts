@@ -1,6 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import { STUDY_KINDS, SMS_COOLDOWN_MS, normalizeYemeniPhone, studyIntroBody, studyLinkBody } from "@/lib/study-sms";
+import { STUDY_KINDS, SMS_COOLDOWN_MS, normalizeYemeniPhone, studySmsBody } from "@/lib/study-sms";
 
 /** A finished system file: real size and a PDF header. */
 export const isReadyPdf = (b: Uint8Array) => b.length >= 10_000 && String.fromCharCode(...b.slice(0, 5)) === "%PDF-";
@@ -48,19 +48,13 @@ export const sendStudySms = createServerFn({ method: "POST" })
     if (!key) throw new Error("SMS not configured");
     const { buildStudyLink } = await import("@/lib/study-link.server");
     const shortLink = buildStudyLink(data.code);
-    const sendOne = async (body: string, n: number) => {
-      const res = await fetch(`${QC_API}/messages`, {
-        method: "POST",
-        headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json", "Idempotency-Key": `${data.code}-${n}` },
-        body: JSON.stringify({ to: row.phone, body, channel: "sms" }),
-      });
-      return { ok: res.ok, txt: await res.text() };
-    };
-    const intro = studyIntroBody();
-    const linkMsg = studyLinkBody(shortLink);
-    const r1 = await sendOne(intro, 1);
-    const r2 = r1.ok ? await sendOne(linkMsg, 2) : r1;
-    await sb.from("study_sms").update({ status: r2.ok ? "sent" : "failed", error: r2.ok ? null : r2.txt.slice(0, 500) }).eq("code", data.code);
-    if (!r2.ok) throw new Error("تعذر إرسال الرسالة");
+    const res = await fetch(`${QC_API}/messages`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json", "Idempotency-Key": data.code },
+      body: JSON.stringify({ to: row.phone, body: studySmsBody(shortLink), channel: "sms" }),
+    });
+    const txt = await res.text();
+    await sb.from("study_sms").update({ status: res.ok ? "sent" : "failed", error: res.ok ? null : txt.slice(0, 500) }).eq("code", data.code);
+    if (!res.ok) throw new Error("تعذر إرسال الرسالة");
     return { ok: true };
   });
