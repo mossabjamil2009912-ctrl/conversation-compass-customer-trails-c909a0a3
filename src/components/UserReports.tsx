@@ -142,18 +142,27 @@ export function UserReports({ lines, total, dailyKwh, loads, city, customer, quo
       });
   };
   // «ملف المنظومة»: quote + PVsyst + feasibility + SLD (portrait, white) merged into one PDF, default study settings.
+  // The four parts are built in parallel and the result is reused by the SMS upload and the button.
+  const sysBytes = useRef<Promise<Uint8Array> | null>(null);
+  const buildSystem = async (
+    buildSld: typeof import("@/lib/sld-pdf").buildSld,
+    htmlPagesToPdf: typeof import("@/lib/html-pdf").htmlPagesToPdf,
+  ) => {
+    const [q, pv, fe, sl] = await Promise.all([
+      quotePdf ? quotePdf() : Promise.resolve(null),
+      pvBytes(15, "s", 5),
+      feasHtml(who, 1.1, 12, 100).then(htmlPagesToPdf),
+      buildSld(who, spec!, new Date(), items, { theme: "light", orientation: "portrait" }),
+    ]);
+    return mergePdfs([q, pv, fe, sl].filter((x): x is Uint8Array => !!x));
+  };
   const [sysBusy, setSysBusy] = useState(false);
   const systemFile = async () => {
     setSysBusy(true); setErr(null);
     try {
       const { buildSld } = await import("@/lib/sld-pdf");
       const { htmlPagesToPdf } = await import("@/lib/html-pdf");
-      const parts: Uint8Array[] = [];
-      if (quotePdf) parts.push(await quotePdf());
-      parts.push(await pvBytes(15, "s", 5));
-      parts.push(await htmlPagesToPdf(await feasHtml(who, 1.1, 12, 100)));
-      parts.push(await buildSld(who, spec!, new Date(), items, { theme: "light", orientation: "portrait" }));
-      const pdf = pdfBlob(await mergePdfs(parts));
+      const pdf = pdfBlob(await (sysBytes.current ??= buildSystem(buildSld, htmlPagesToPdf)).catch((e) => { sysBytes.current = null; throw e; }));
       setView((prev) => { if (prev?.url) URL.revokeObjectURL(prev.url); return { title: "ملف المنظومة", url: URL.createObjectURL(pdf), file: `ملف المنظومة - ${who}.pdf`, pdf }; });
     } catch (e) { setErr("تعذر تجهيز ملف المنظومة: " + (e as Error).message); } finally { setSysBusy(false); }
   };
@@ -166,19 +175,12 @@ export function UserReports({ lines, total, dailyKwh, loads, city, customer, quo
     smsDone.current = smsPhone; setSmsState("busy");
     void (async () => {
       try {
+        const libs = Promise.all([import("@/lib/sld-pdf"), import("@/lib/html-pdf")]);
         const prep = await prepFn({ data: { phone: smsPhone, customer: who } });
         if (prep.skipped) { setSmsState("sent"); return; }
-        const { buildSld } = await import("@/lib/sld-pdf");
-        const { htmlPagesToPdf } = await import("@/lib/html-pdf");
+        const [{ buildSld }, { htmlPagesToPdf }] = await libs;
         const make: Record<string, () => Promise<Uint8Array | null>> = {
-          system: async () => {
-            const parts: Uint8Array[] = [];
-            if (quotePdf) parts.push(await quotePdf());
-            parts.push(await pvBytes(15, "s", 5));
-            parts.push(await htmlPagesToPdf(await feasHtml(who, 1.1, 12, 100)));
-            parts.push(await buildSld(who, spec, new Date(), items, { theme: "light", orientation: "portrait" }));
-            return mergePdfs(parts);
-          },
+          system: () => (sysBytes.current ??= buildSystem(buildSld, htmlPagesToPdf)).catch((e) => { sysBytes.current = null; throw e; }),
         };
         for (const sl of prep.slots) {
           const bin = await make[sl.kind]?.().catch(() => null);
