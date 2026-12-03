@@ -53,8 +53,8 @@ describe("study SMS dispatch", () => {
       expect(p.channel).toBe("sms");
       return p.body;
     });
-    expect(bodies[0]).toBe("أكتس لأنظمة الطاقة وحلولها\nملف منظومتك جاهز ...");
-    expect(bodies[1]).toBe("https://acte.lovable.app/s/abcdefgh\nللاستفسار : 773903901");
+    expect(bodies[0]).toBe("أكتس لأنظمة الطاقة وحلولها\nملف منظومتك جاهز ...\nللاستفسار : 773903901");
+    expect(bodies[1]).toBe("https://conversation-compass-customer-trails.lovable.app/s/abcdefgh");
     expect(mocks.update).toHaveBeenCalledWith({ status: "sent", error: null });
   });
 

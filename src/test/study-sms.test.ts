@@ -12,18 +12,19 @@ describe("study SMS", () => {
     expect(normalizeYemeniPhone("753903901")).toBeNull();
     expect(normalizeYemeniPhone("77390390")).toBeNull();
   });
-  it("first message is the company name and ready notice, with no link", () => {
-    expect(studyIntroBody()).toBe("أكتس لأنظمة الطاقة وحلولها\nملف منظومتك جاهز ...");
+  it("first message: company name, ready notice and inquiry number", () => {
+    expect(studyIntroBody()).toBe("أكتس لأنظمة الطاقة وحلولها\nملف منظومتك جاهز ...\nللاستفسار : 773903901");
   });
-  it("second message is the link plus «للاستفسار : 773903901»", () => {
-    expect(studyLinkBody("https://acte.lovable.app/s/abcdefgh")).toBe("https://acte.lovable.app/s/abcdefgh\nللاستفسار : 773903901");
+  it("second message is the link alone", () => {
+    expect(studyLinkBody("https://conversation-compass-customer-trails.lovable.app/s/abcdefgh")).toBe("https://conversation-compass-customer-trails.lovable.app/s/abcdefgh");
   });
   it("each message fits one 70-character Arabic SMS", () => {
     expect(SMS_SINGLE_PART_LIMIT).toBe(70);
     expect(studyIntroBody().length).toBeLessThanOrEqual(70);
-    expect(studyLinkBody("https://acte.lovable.app/s/abcdefgh").length).toBeLessThanOrEqual(70);
+    expect(studyLinkBody("https://conversation-compass-customer-trails.lovable.app/s/abcdefgh").length).toBeLessThanOrEqual(160);
   });
   it("refuses a long link rather than sending multiple SMS parts", () => {
-    expect(() => studyLinkBody("https://conversation-compass-customer-trails.lovable.app/s/abcdefgh")).toThrow();
+    expect(() => studyLinkBody("https://x.app/s/" + "a".repeat(160))).toThrow();
+    expect(() => studyLinkBody("رابط")).toThrow();
   });
 });

@@ -20,11 +20,13 @@ const fit = (b: string) => {
   if (b.length > SMS_SINGLE_PART_LIMIT) throw new Error("الرسالة أطول من الحد المسموح");
   return b;
 };
-/** First SMS: company name + ready notice. */
+/** First SMS (Arabic, ≤70): company name, ready notice, inquiry number. */
 export function studyIntroBody(): string {
-  return fit("أكتس لأنظمة الطاقة وحلولها\nملف منظومتك جاهز ...");
+  return fit(`أكتس لأنظمة الطاقة وحلولها\nملف منظومتك جاهز ...\nللاستفسار : ${CONTACT_PHONE}`);
 }
-/** Second SMS: the system-file link + inquiry number. */
+/** Second SMS: the link alone, plain ASCII so it fits one 160-char segment. */
+export const SMS_LATIN_PART_LIMIT = 160;
 export function studyLinkBody(link: string): string {
-  return fit(`${link}\nللاستفسار : ${CONTACT_PHONE}`);
+  if (!/^[\x20-\x7e]+$/.test(link) || link.length > SMS_LATIN_PART_LIMIT) throw new Error("رابط غير صالح للرسالة");
+  return link;
 }
