@@ -16,10 +16,10 @@ export function normalizeYemeniPhone(raw: string): string | null {
   return /^7[01378]\d{7}$/.test(s) ? "+967" + s : null;
 }
 
-export const SMS_LATIN_PART_LIMIT = 160;
-/** The single study SMS: "ACTES-" then the system-file link, plain ASCII so it stays one 160-char segment. */
+/** The single study SMS: Arabic heading then the system-file link; must fit one 70-char Arabic segment. */
 export function studySmsBody(link: string): string {
-  const body = `ACTES-\n${link}`;
-  if (!/^[\x20-\x7e\n]+$/.test(body) || body.length > SMS_LATIN_PART_LIMIT) throw new Error("رابط غير صالح للرسالة");
+  if (!/^https:\/\/[\x21-\x7e]+$/.test(link)) throw new Error("رابط غير صالح للرسالة");
+  const body = `شركة أكتس: ملف منظومتك جاهز\n${link}`;
+  if (body.length > SMS_SINGLE_PART_LIMIT) throw new Error("الرسالة أطول من رسالة واحدة");
   return body;
 }
