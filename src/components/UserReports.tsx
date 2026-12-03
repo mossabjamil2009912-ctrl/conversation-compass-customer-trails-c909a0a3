@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { prepareStudySms, sendStudySms } from "@/lib/study-sms.functions";
 import { useServerFn } from "@tanstack/react-start";
+import type React from "react";
 import { X, Sun, Moon, RotateCw, FolderOpen } from "lucide-react";
 import { FileActions } from "@/components/FileActions";
 import { mergePdfs, pdfBlob } from "@/lib/file-share";
@@ -40,8 +41,23 @@ const chip = (on: boolean) => `rounded-lg border px-2 py-2 text-xs font-bold ${o
 
 /** Last phone the system file was texted to; survives the results screen remounting. */
 export const smsSent: { phone: string | null } = { phone: null };
+// Merged «ملف المنظومة» cache, kept outside the component so a prebuild started on the phone screen
+// and an SMS job keep running when the screen closes (back / leaving the results).
+let sysCache: { sig: string; p: Promise<Uint8Array> } | null = null;
+async function runSms(phone: string, customer: string, file: () => Promise<Uint8Array>) {
+  try {
+    const prep = await prepareStudySms({ data: { phone, customer } });
+    if (prep.skipped) return;
+    const bin = await file();
+    for (const sl of prep.slots) {
+      const { error } = await supabase.storage.from("study-files").uploadToSignedUrl(sl.path, sl.token, pdfBlob(bin), { contentType: "application/pdf" });
+      if (error) throw error;
+    }
+    await sendStudySms({ data: { code: prep.code, origin: window.location.origin } }); // link only after the file is uploaded
+  } catch { toast.error("تعذر إرسال الرسالة النصية، يمكنك تحميل الملف من زر «ملف المنظومة»", { duration: 4000, position: "top-center" }); }
+}
 
-export function UserReports({ lines, total, dailyKwh, loads, city, customer, quotePdf, smsPhone }: { lines: ReportLine[]; total: number; dailyKwh: number | null; loads?: number[] | null | undefined; city: string; customer: string; quotePdf?: (() => Promise<Uint8Array>) | undefined; smsPhone?: string | null | undefined }) {
+export function UserReports({ lines, total, dailyKwh, loads, city, customer, quotePdf, smsPhone, gate }: { lines: ReportLine[]; total: number; dailyKwh: number | null; loads?: number[] | null | undefined; city: string; customer: string; quotePdf?: (() => Promise<Uint8Array>) | undefined; smsPhone?: string | null | undefined; gate?: React.ReactNode }) {
   const siteFn = useServerFn(getStudySite);
   const spec = specFromLines(lines);
   const items = itemsFromLines(lines);
@@ -147,7 +163,6 @@ export function UserReports({ lines, total, dailyKwh, loads, city, customer, quo
   };
   // «ملف المنظومة»: quote + PVsyst + feasibility + SLD (portrait, white) merged into one PDF, default study settings.
   // The four parts are built in parallel and the result is reused by the SMS upload and the button.
-  const sysBytes = useRef<Promise<Uint8Array> | null>(null);
   const buildSystem = async (
     buildSld: typeof import("@/lib/sld-pdf").buildSld,
     htmlPagesToPdf: typeof import("@/lib/html-pdf").htmlPagesToPdf,
@@ -164,47 +179,41 @@ export function UserReports({ lines, total, dailyKwh, loads, city, customer, quo
   const systemFile = async () => {
     setSysBusy(true); setErr(null);
     try {
-      const { buildSld } = await import("@/lib/sld-pdf");
-      const { htmlPagesToPdf } = await import("@/lib/html-pdf");
-      const pdf = pdfBlob(await (sysBytes.current ??= buildSystem(buildSld, htmlPagesToPdf)).catch((e) => { sysBytes.current = null; throw e; }));
+      const pdf = pdfBlob(await getSys());
       setView((prev) => { if (prev?.url) URL.revokeObjectURL(prev.url); return { title: "ملف المنظومة", url: URL.createObjectURL(pdf), file: `ملف المنظومة - ${who}.pdf`, pdf }; });
     } catch (e) { setErr("تعذر تجهيز ملف المنظومة: " + (e as Error).message); } finally { setSysBusy(false); }
   };
-  // SMS: once a phone is given, build the four PDFs (default settings), upload them and text the links.
-  const prepFn = useServerFn(prepareStudySms); const sendFn = useServerFn(sendStudySms);
-  const [smsState, setSmsState] = useState<"idle" | "busy" | "sent" | "fail">("idle");
+  const sig = JSON.stringify([lines, total, dailyKwh, loads, city, customer]);
+  const getSys = () => {
+    if (sysCache?.sig !== sig) {
+      const c = { sig, p: (async () => {
+        const [{ buildSld }, { htmlPagesToPdf }] = await Promise.all([import("@/lib/sld-pdf"), import("@/lib/html-pdf")]);
+        return buildSystem(buildSld, htmlPagesToPdf);
+      })() };
+      c.p.catch(() => { if (sysCache === c) sysCache = null; });
+      sysCache = c;
+    }
+    return sysCache.p;
+  };
+  // Prebuild as soon as the phone screen (or results) shows, so the SMS goes out fast.
+  useEffect(() => { if (spec) void getSys().catch(() => {}); }, [sig]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (!smsPhone || !spec || smsSent.phone === smsPhone) return;
-    smsSent.phone = smsPhone; setSmsState("busy"); toast("سيصلك ملف المنظومة إلى جوالك خلال لحظات...");
-    void (async () => {
-      try {
-        const libs = Promise.all([import("@/lib/sld-pdf"), import("@/lib/html-pdf")]);
-        const prep = await prepFn({ data: { phone: smsPhone, customer: who } });
-        if (prep.skipped) { setSmsState("sent"); return; }
-        const [{ buildSld }, { htmlPagesToPdf }] = await libs;
-        const make: Record<string, () => Promise<Uint8Array | null>> = {
-          system: () => (sysBytes.current ??= buildSystem(buildSld, htmlPagesToPdf)).catch((e) => { sysBytes.current = null; throw e; }),
-        };
-        for (const sl of prep.slots) {
-          const bin = await make[sl.kind]?.().catch(() => null);
-          if (bin) await supabase.storage.from("study-files").uploadToSignedUrl(sl.path, sl.token, pdfBlob(bin), { contentType: "application/pdf" });
-        }
-        await sendFn({ data: { code: prep.code, origin: window.location.origin } });
-        setSmsState("sent"); toast.success("تم إرسال ملف المنظومة إلى جوالك");
-      } catch { setSmsState("fail"); }
-    })();
+    smsSent.phone = smsPhone;
+    toast("سيصلك ملف المنظومة إلى جوالك خلال لحظات...", { duration: 3000, position: "top-center" });
+    void runSms(smsPhone, who, getSys);
   }, [smsPhone]); // eslint-disable-line react-hooks/exhaustive-deps
   const close = () => { if (view?.url) URL.revokeObjectURL(view.url); setView(null); };
   useBackLayer(dlg !== null, () => { if (!busy) setDlg(null); });
   useBackLayer(view !== null, close);
 
+  if (gate) return <>{gate}</>;
   if (!spec) return null;
   return <>
     <button type="button" onClick={() => setDlg("pv")} className={big}>دراسة PVsyst</button>
     <button type="button" disabled={busy} onClick={() => void sld()} className={big}>{busy && !dlg ? "جارٍ الإنشاء..." : "مخطط SLD"}</button>
     <button type="button" onClick={() => setDlg("fe")} className={big}>دراسة الجدوى الاقتصادية</button>
     <button type="button" disabled={sysBusy} onClick={() => void systemFile()} className={`${big} flex items-center justify-center gap-1.5 border-s-blue bg-card text-s-blue disabled:opacity-60`}><FolderOpen className="h-4 w-4" />{sysBusy ? "جارٍ تجهيز ملف المنظومة..." : "ملف المنظومة"}</button>
-    {smsState === "fail" && <p className="text-center text-xs font-semibold text-destructive">تعذر إرسال الرسالة النصية، يمكنك تحميل الملفات من هنا</p>}
     {err && !dlg && <p className="text-center text-xs font-semibold text-destructive">{err}</p>}
     {dlg && <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/60 p-4" onClick={() => !busy && setDlg(null)}>
       <div className="flex w-full max-w-sm flex-col gap-3 rounded-xl bg-card p-4 shadow-xl" onClick={(e) => e.stopPropagation()}>

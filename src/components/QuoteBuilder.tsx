@@ -413,14 +413,15 @@ const STORAGE_KEY_RE: Record<string, RegExp> = { h112s: /HITHIUM_16K_HV/, m1: /P
 const Specs = ({ r }: { r: { specs?: unknown } | undefined }) => { const l = keySpecs(r); return l.length ? <div className="mt-0.5 text-[11px] font-normal leading-snug text-muted-foreground">{l.join(" · ")}</div> : null; };
 
 // User mode: the customer's Yemeni mobile is asked before the quote/study buttons; the files' links are then sent by SMS.
-function PhoneGate({ onDone }: { onDone: (p: string) => void }) {
+function PhoneGate({ onDone, onSkip }: { onDone: (p: string) => void; onSkip: () => void }) {
   const [v, setV] = useState(""); const [bad, setBad] = useState(false);
   const go = () => { const p = normalizeYemeniPhone(v); if (!p) { setBad(true); return; } onDone(p); };
   return <form onSubmit={(e) => { e.preventDefault(); go(); }} className="flex flex-col gap-3 py-8">
-    <div className="text-center text-sm font-bold">أدخل رقم جوالك لتصلك روابط الملفات برسالة نصية</div>
+    <div className="text-center text-sm font-bold">أدخل رقم جوالك ليصلك ملف المنظومة برسالة نصية</div>
     <input dir="ltr" inputMode="tel" autoFocus value={v} onChange={(e) => { setV(e.target.value); setBad(false); }} placeholder="77xxxxxxx" aria-label="رقم الجوال" className="h-12 rounded-xl border bg-background px-3 text-center text-lg font-bold tracking-wider" />
     {bad && <p className="text-center text-xs font-semibold text-destructive">أدخل رقماً يمنياً صحيحاً من 9 أرقام يبدأ بـ 77 أو 78 أو 73 أو 71 أو 70</p>}
-    <button type="submit" className="rounded-xl bg-primary px-3 py-3 text-sm font-bold text-primary-foreground">عرض المنظومة والدراسات</button>
+    <button type="submit" className="rounded-xl bg-primary px-3 py-3 text-sm font-bold text-primary-foreground">متابعة</button>
+    <button type="button" onClick={onSkip} className="rounded-xl border px-3 py-3 text-sm font-bold">تخطي</button>
   </form>;
 }
 
@@ -1137,10 +1138,10 @@ export function QuoteBuilder({ pw, initialCustomerId, userMode = false }: { pw: 
       </section>
 
       {(!userMode || uQuote) && <aside className="flex min-h-0 min-w-0 flex-col gap-1.5 rounded-xl border bg-card p-2 shadow-sm">
-        {userMode && shownOnce && !preview && !smsPhone ? <PhoneGate onDone={(ph) => { smsSent.phone = null; setSmsPhone(ph); }} /> : userMode && shownOnce && !preview ? <div className="flex flex-col gap-3 py-8">
-          <button type="button" onClick={() => generate(chosen, true)} disabled={busy} className="rounded-xl bg-primary px-3 py-3 text-sm font-bold text-primary-foreground disabled:opacity-50">{busy ? "جارٍ الإنشاء..." : "عرض السعر"}</button>
-          <UserReports smsPhone={smsPhone} quotePdf={async () => Uint8Array.from(atob(await quotePdfBase64(no ?? "ACTES-Q-" + Date.now().toString().slice(-6), cust, orderLines(chosen, catOfLine), notes)), (ch) => ch.charCodeAt(0))} lines={chosen.map((l) => ({ key: l.key, name: l.name, qty: l.qty, price: l.price, category: catOfKey(l.key), specs: l.specs }))} total={total} dailyKwh={reportDaily} loads={reportLoads} city={cust.city} customer={cust.name} />
-          <button type="button" onClick={startOver} className="rounded-xl border px-3 py-3 text-sm font-bold">الرجوع للبداية</button>
+        {userMode && shownOnce && !preview ? <div className="flex flex-col gap-3 py-8">
+          {smsPhone !== null &&           <button type="button" onClick={() => generate(chosen, true)} disabled={busy} className="rounded-xl bg-primary px-3 py-3 text-sm font-bold text-primary-foreground disabled:opacity-50">{busy ? "جارٍ الإنشاء..." : "عرض السعر"}</button>}
+          <UserReports gate={smsPhone === null ? <PhoneGate onDone={(ph) => { smsSent.phone = null; setSmsPhone(ph); }} onSkip={() => setSmsPhone("")} /> : undefined} smsPhone={smsPhone} quotePdf={async () => Uint8Array.from(atob(await quotePdfBase64(no ?? "ACTES-Q-" + Date.now().toString().slice(-6), cust, orderLines(chosen, catOfLine), notes)), (ch) => ch.charCodeAt(0))} lines={chosen.map((l) => ({ key: l.key, name: l.name, qty: l.qty, price: l.price, category: catOfKey(l.key), specs: l.specs }))} total={total} dailyKwh={reportDaily} loads={reportLoads} city={cust.city} customer={cust.name} />
+          {smsPhone !== null && <button type="button" onClick={startOver} className="rounded-xl border px-3 py-3 text-sm font-bold">الرجوع للبداية</button>}
         </div> : <>
         {!userMode && <select value={custId ?? ""} onChange={(e) => pickCustomer(e.target.value)} className="rounded-md border bg-background px-2 py-1 text-xs">
           <option value="">— العميل: جديد / بدون —</option>
