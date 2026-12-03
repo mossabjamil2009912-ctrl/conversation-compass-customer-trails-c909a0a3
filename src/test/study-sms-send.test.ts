@@ -40,28 +40,27 @@ describe("study SMS dispatch", () => {
 
   it("sends one short-link message after finding the uploaded system PDF", async () => {
     prepare();
-    const fetchMock = vi.fn()
-      .mockResolvedValueOnce({ ok: true, text: async () => "https://is.gd/aB3xYz" })
-      .mockResolvedValueOnce({ ok: true, text: async () => "{}" });
+    const fetchMock = vi.fn().mockResolvedValue({ ok: true, text: async () => "{}" });
     vi.stubGlobal("fetch", fetchMock);
     expect(await send({ data: { code: "abcdefgh", origin: "https://conversation-compass-customer-trails.lovable.app" } })).toEqual({ ok: true });
-    expect(fetchMock).toHaveBeenCalledTimes(2);
-    const request = fetchMock.mock.calls[1]?.[1] as { body: string } | undefined;
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    const request = fetchMock.mock.calls[0]?.[1] as { body: string } | undefined;
     if (!request) throw new Error("Missing SMS request");
     const payload = JSON.parse(request.body) as { to: string; body: string; channel: string };
     expect(payload.to).toBe("+967773903901");
     expect(payload.channel).toBe("sms");
-    expect(payload.body.length).toBe(68);
-    expect(payload.body.match(/https:\/\/\S+/g)).toEqual(["https://is.gd/aB3xYz"]);
+    expect(payload.body.length).toBe(69);
+    expect(payload.body.match(/https:\/\/\S+/g)).toEqual(["https://acte.lovable.app/s/abcdefgh"]);
     expect(mocks.update).toHaveBeenCalledWith({ status: "sent", error: null });
   });
 
-  it("never calls the SMS provider when shortening fails", async () => {
+  it("never sends a link before the system PDF is uploaded", async () => {
     prepare();
-    const fetchMock = vi.fn().mockResolvedValue({ ok: false, text: async () => "Error" });
+    mocks.list.mockResolvedValue({ data: [] });
+    const fetchMock = vi.fn();
     vi.stubGlobal("fetch", fetchMock);
     await expect(send({ data: { code: "abcdefgh", origin: "https://example.com" } })).rejects.toThrow();
-    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(fetchMock).not.toHaveBeenCalled();
     expect(mocks.update).not.toHaveBeenCalled();
   });
 });

@@ -13,13 +13,13 @@ describe("study SMS", () => {
     expect(normalizeYemeniPhone("77390390")).toBeNull();
   });
   it("one link only, ending with the inquiry number 773903901", () => {
-    const b = studySmsBody("https://is.gd/aB3xYz");
+    const b = studySmsBody("https://acte.lovable.app/s/abcdefgh");
     expect(b.match(/https?:\/\//g)?.length).toBe(1);
     expect(b.endsWith("773903901")).toBe(true);
   });
-  it("fits the full 20-character short link into a single 70-character Arabic SMS", () => {
+  it("fits the redirector link into a single 70-character Arabic SMS", () => {
     expect(SMS_SINGLE_PART_LIMIT).toBe(70);
-    expect(studySmsBody("https://is.gd/aB3xYz").length).toBe(68);
+    expect(studySmsBody("https://acte.lovable.app/s/abcdefgh").length).toBe(69);
   });
   it("refuses a long link rather than sending multiple SMS parts", () => {
     expect(() => studySmsBody("https://conversation-compass-customer-trails.lovable.app/s/abcdefgh")).toThrow();

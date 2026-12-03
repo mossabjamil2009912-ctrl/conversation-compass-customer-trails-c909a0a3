@@ -18,7 +18,7 @@ export function normalizeYemeniPhone(raw: string): string | null {
 
 /** One short SMS: a single link to the merged «ملف المنظومة». */
 export function studySmsBody(link: string): string {
-  const body = `شركة أكتس: ملف منظومتك جاهز\n${link}\nللإستفسار ${CONTACT_PHONE}`;
+  const body = `أكتس: منظومتك\n${link}\nللإستفسار ${CONTACT_PHONE}`;
   if (body.length > SMS_SINGLE_PART_LIMIT) throw new Error("رابط الرسالة أطول من الحد المسموح");
   return body;
 }

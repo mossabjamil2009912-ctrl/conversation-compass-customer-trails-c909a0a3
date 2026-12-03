@@ -29,7 +29,7 @@ export const prepareStudySms = createServerFn({ method: "POST" })
     return { skipped: false as const, code, slots };
   });
 
-/** Step 2: after upload, shorten the system-file link and send one SMS segment. */
+/** Step 2: after upload, build the system-file redirector link and send one SMS segment. */
 export const sendStudySms = createServerFn({ method: "POST" })
   .inputValidator((d) => z.object({ code: z.string().regex(/^[a-z0-9]{8}$/), origin: z.string().url() }).parse(d))
   .handler(async ({ data }) => {
@@ -38,11 +38,10 @@ export const sendStudySms = createServerFn({ method: "POST" })
     if (!row || row.status !== "pending") throw new Error("طلب غير صالح");
     const { data: files } = await sb.storage.from(BUCKET).list(data.code);
     if (!(files ?? []).some((f) => f.name === "system.pdf")) throw new Error("لا توجد ملفات");
-    const link = `${new URL(data.origin).origin}/s/${data.code}`;
     const key = process.env["QUICKCONNECT_API_KEY"];
     if (!key) throw new Error("SMS not configured");
-    const { shortenStudyLink } = await import("@/lib/study-link.server");
-    const shortLink = await shortenStudyLink(link);
+    const { buildStudyLink } = await import("@/lib/study-link.server");
+    const shortLink = buildStudyLink(data.code);
     const body = studySmsBody(shortLink);
     const res = await fetch(`${QC_API}/messages`, {
       method: "POST",
