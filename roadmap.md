@@ -15,3 +15,5 @@
 - [x] Reconnect GitHub API after the latest workspace move; verified account access (HTTP 200).
 - [x] Reconnect n8n after the latest workspace move; verified workflow access (HTTP 200).
 - [x] Check ready-file access across the system button, SMS preparation/upload/send, shortener, app redirect, PDF viewer, and PDF merge helper: ready files are reused, not rebuilt on SMS-link opening; no background job or database function builds the file on opening.
+- [ ] Set up and publish an `/s/<code>` redirect on the separate `acte.lovable.app` project without changing this project's URL; blocked because that project is not accessible here and its sample file path currently returns 404.
+- [ ] After verifying the separate redirect, switch SMS links to it and shorten the wording to fit 70 characters; blocked on the redirect being published and verified. Keep the existing sender unchanged until then.
