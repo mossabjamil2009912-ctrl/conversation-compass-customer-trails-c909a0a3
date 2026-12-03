@@ -1,3 +1,4 @@
+import { Toaster } from "@/components/ui/sonner";
 import { QueryClient } from "@tanstack/react-query";
 import { PersistQueryClientProvider } from "@tanstack/react-query-persist-client";
 import { createAsyncStoragePersister } from "@tanstack/query-async-storage-persister";
@@ -130,6 +131,7 @@ function RootShell({ children }: { children: ReactNode }) {
       </head>
       <body style={{ backgroundColor: "#1f1f21" }}>
         {children}
+        <Toaster position="top-center" dir="rtl" />
         <Scripts />
       </body>
     </html>

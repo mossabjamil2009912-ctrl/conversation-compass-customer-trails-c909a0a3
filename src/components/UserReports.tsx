@@ -1,3 +1,4 @@
+import { toast } from "sonner";
 import { PdfView } from "@/components/PdfView";
 import { HtmlZoomView } from "@/components/HtmlZoomView";
 // User-mode study buttons shown after the quote: PVsyst, SLD diagram, economic feasibility.
@@ -172,7 +173,7 @@ export function UserReports({ lines, total, dailyKwh, loads, city, customer, quo
   const smsDone = useRef<string | null>(null);
   useEffect(() => {
     if (!smsPhone || !spec || smsDone.current === smsPhone) return;
-    smsDone.current = smsPhone; setSmsState("busy");
+    smsDone.current = smsPhone; setSmsState("busy"); toast("سيصلك ملف المنظومة إلى جوالك خلال لحظات...");
     void (async () => {
       try {
         const libs = Promise.all([import("@/lib/sld-pdf"), import("@/lib/html-pdf")]);
@@ -187,7 +188,7 @@ export function UserReports({ lines, total, dailyKwh, loads, city, customer, quo
           if (bin) await supabase.storage.from("study-files").uploadToSignedUrl(sl.path, sl.token, pdfBlob(bin), { contentType: "application/pdf" });
         }
         await sendFn({ data: { code: prep.code, origin: window.location.origin } });
-        setSmsState("sent");
+        setSmsState("sent"); toast.success("تم إرسال ملف المنظومة إلى جوالك");
       } catch { setSmsState("fail"); }
     })();
   }, [smsPhone]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -201,7 +202,7 @@ export function UserReports({ lines, total, dailyKwh, loads, city, customer, quo
     <button type="button" disabled={busy} onClick={() => void sld()} className={big}>{busy && !dlg ? "جارٍ الإنشاء..." : "مخطط SLD"}</button>
     <button type="button" onClick={() => setDlg("fe")} className={big}>دراسة الجدوى الاقتصادية</button>
     <button type="button" disabled={sysBusy} onClick={() => void systemFile()} className={`${big} flex items-center justify-center gap-1.5 border-s-blue bg-card text-s-blue disabled:opacity-60`}><FolderOpen className="h-4 w-4" />{sysBusy ? "جارٍ تجهيز ملف المنظومة..." : "ملف المنظومة"}</button>
-    {smsState !== "idle" && <p className={`text-center text-xs font-semibold ${smsState === "fail" ? "text-destructive" : "text-muted-foreground"}`}>{smsState === "busy" ? "جارٍ إرسال رابط ملف المنظومة إلى جوالك..." : smsState === "sent" ? "تم إرسال رابط ملف المنظومة إلى جوالك برسالة نصية" : "تعذر إرسال الرسالة النصية، يمكنك تحميل الملفات من هنا"}</p>}
+    {smsState === "fail" && <p className="text-center text-xs font-semibold text-destructive">تعذر إرسال الرسالة النصية، يمكنك تحميل الملفات من هنا</p>}
     {err && !dlg && <p className="text-center text-xs font-semibold text-destructive">{err}</p>}
     {dlg && <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/60 p-4" onClick={() => !busy && setDlg(null)}>
       <div className="flex w-full max-w-sm flex-col gap-3 rounded-xl bg-card p-4 shadow-xl" onClick={(e) => e.stopPropagation()}>

@@ -332,17 +332,27 @@ export async function vectorFlowPdf(fullHtml: string, o: { width: number; root: 
     const s = (PW - 2 * mx) / r.width;
     const pagePx = (PH - 2 * my) / s;
     const cuts = [...d.querySelectorAll(o.breakAt)].map((e) => e.getBoundingClientRect().bottom).sort((a, b) => a - b);
-    const bands: [number, number][] = [];
-    let y0 = r.top;
-    while (y0 < r.bottom - 1) {
-      let y1 = Math.min(r.bottom, y0 + pagePx);
-      if (y1 < r.bottom) { const c = cuts.filter((c0) => c0 > y0 + 40 && c0 <= y1).pop(); if (c) y1 = c; }
-      bands.push([y0, y1]); y0 = y1;
-    }
     const doc = await PDFDocument.create();
     const fonts = await embedFonts(doc);
     const items: Item[] = [];
     await collect(doc, root, fonts, items);
+    // Fallback cuts inside tall rows: between text lines (no small item crosses the line).
+    const small = items.filter((it) => it.bottom - it.top <= 40);
+    const lineCut = (lo: number, hi: number) => {
+      const c = small.map((it) => it.bottom + 1).filter((y) => y > lo && y <= hi && !small.some((it) => it.top < y && it.bottom > y)).sort((a, b) => a - b);
+      return c.pop();
+    };
+    const bands: [number, number][] = [];
+    let y0 = r.top;
+    while (y0 < r.bottom - 1) {
+      let y1 = Math.min(r.bottom, y0 + pagePx);
+      if (y1 < r.bottom) {
+        let c = cuts.filter((c0) => c0 > y0 + 40 && c0 <= y1).pop();
+        if (!c || c < y0 + pagePx * 0.85) c = lineCut(y0 + pagePx * 0.85, y1) ?? c;
+        if (c) y1 = c;
+      }
+      bands.push([y0, y1]); y0 = y1;
+    }
     for (const [a, b] of bands) {
       const p = doc.addPage([PW, PH]);
       // Text belongs to the page holding its middle; boxes are clipped to the band.
