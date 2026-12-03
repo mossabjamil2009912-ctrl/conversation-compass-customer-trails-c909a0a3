@@ -1,7 +1,7 @@
 // Shared rules for the study-link SMS (browser-safe).
-export const STUDY_KINDS = ["quote", "pvsyst", "sld", "feasibility"] as const;
+export const STUDY_KINDS = ["system"] as const;
 export type StudyKind = (typeof STUDY_KINDS)[number];
-export const STUDY_LABEL: Record<StudyKind, string> = { quote: "عرض السعر", pvsyst: "دراسة الإنتاج", sld: "المخطط", feasibility: "دراسة الجدوى" };
+
 export const CONTACT_PHONE = "773903901";
 export const SMS_COOLDOWN_MS = 2 * 60 * 1000;
 
@@ -15,7 +15,7 @@ export function normalizeYemeniPhone(raw: string): string | null {
   return /^7[01378]\d{7}$/.test(s) ? "+967" + s : null;
 }
 
-export function studySmsBody(links: Partial<Record<StudyKind, string>>): string {
-  const rows = STUDY_KINDS.filter((k) => links[k]).map((k) => `${STUDY_LABEL[k]}:\n${links[k]}`);
-  return `أكتس للطاقة الشمسية\nملفات منظومتك جاهزة:\n${rows.join("\n")}\nللاستفسار: ${CONTACT_PHONE}`;
+/** One short SMS: a single link to the merged «ملف المنظومة». */
+export function studySmsBody(link: string): string {
+  return `أكتس: ملف منظومتك جاهز\n${link}\nللاستفسار ${CONTACT_PHONE}`;
 }

@@ -12,7 +12,9 @@ describe("study SMS", () => {
     expect(normalizeYemeniPhone("753903901")).toBeNull();
     expect(normalizeYemeniPhone("77390390")).toBeNull();
   });
-  it("message ends with the inquiry number 773903901", () => {
-    expect(studySmsBody({ quote: "https://x/1" }).endsWith("للاستفسار: 773903901")).toBe(true);
+  it("one link only, ending with the inquiry number 773903901", () => {
+    const b = studySmsBody("https://x.app/s/abcdefgh");
+    expect(b.match(/https?:\/\//g)?.length).toBe(1);
+    expect(b.endsWith("للاستفسار 773903901")).toBe(true);
   });
 });

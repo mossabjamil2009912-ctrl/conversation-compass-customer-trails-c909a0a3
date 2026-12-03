@@ -15,6 +15,7 @@ import { Route as CatalogsRouteImport } from './routes/catalogs'
 import { Route as UserRouteImport } from './routes/user'
 import { Route as ActsAddRouteImport } from './routes/acts_.add'
 import { Route as ActsJoinRouteImport } from './routes/acts_.join'
+import { Route as SCodeRouteImport } from './routes/s/$code'
 import { Route as ActsRateTokenRouteImport } from './routes/acts.rate.$token'
 import { Route as ApiPublicActsBridgeRouteImport } from './routes/api/public/acts-bridge'
 import { Route as ApiPublicAppVersionRouteImport } from './routes/api/public/app-version'
@@ -34,7 +35,6 @@ import { Route as ApiPublicCatalogFixQuestionRouteImport } from './routes/api/pu
 import { Route as ApiPublicCrmMediaRouteImport } from './routes/api/public/crm-media'
 import { Route as ApiPublicDesktopAppRouteImport } from './routes/api/public/desktop-app'
 import { Route as ApiPublicHeaderImageRouteImport } from './routes/api/public/header-image'
-import { Route as ApiPublicFIdRouteImport } from './routes/api/public/f/$id'
 import { Route as ApiPublicJobsGithubBackupRouteImport } from './routes/api/public/jobs/github-backup'
 
 const IndexRoute = IndexRouteImport.update({
@@ -65,6 +65,11 @@ const ActsAddRoute = ActsAddRouteImport.update({
 const ActsJoinRoute = ActsJoinRouteImport.update({
   id: '/acts_/join',
   path: '/acts/join',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SCodeRoute = SCodeRouteImport.update({
+  id: '/s/$code',
+  path: '/s/$code',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ActsRateTokenRoute = ActsRateTokenRouteImport.update({
@@ -165,11 +170,6 @@ const ApiPublicHeaderImageRoute = ApiPublicHeaderImageRouteImport.update({
   path: '/api/public/header-image',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ApiPublicFIdRoute = ApiPublicFIdRouteImport.update({
-  id: '/api/public/f/$id',
-  path: '/api/public/f/$id',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const ApiPublicJobsGithubBackupRoute =
   ApiPublicJobsGithubBackupRouteImport.update({
     id: '/api/public/jobs/github-backup',
@@ -184,6 +184,7 @@ export interface FileRoutesByFullPath {
   '/user': typeof UserRoute
   '/acts/add': typeof ActsAddRoute
   '/acts/join': typeof ActsJoinRoute
+  '/s/$code': typeof SCodeRoute
   '/acts/rate/$token': typeof ActsRateTokenRoute
   '/api/public/acts-bridge': typeof ApiPublicActsBridgeRoute
   '/api/public/app-version': typeof ApiPublicAppVersionRoute
@@ -203,7 +204,6 @@ export interface FileRoutesByFullPath {
   '/api/public/crm-media': typeof ApiPublicCrmMediaRoute
   '/api/public/desktop-app': typeof ApiPublicDesktopAppRoute
   '/api/public/header-image': typeof ApiPublicHeaderImageRoute
-  '/api/public/f/$id': typeof ApiPublicFIdRoute
   '/api/public/jobs/github-backup': typeof ApiPublicJobsGithubBackupRoute
 }
 export interface FileRoutesByTo {
@@ -213,6 +213,7 @@ export interface FileRoutesByTo {
   '/user': typeof UserRoute
   '/acts/add': typeof ActsAddRoute
   '/acts/join': typeof ActsJoinRoute
+  '/s/$code': typeof SCodeRoute
   '/acts/rate/$token': typeof ActsRateTokenRoute
   '/api/public/acts-bridge': typeof ApiPublicActsBridgeRoute
   '/api/public/app-version': typeof ApiPublicAppVersionRoute
@@ -232,7 +233,6 @@ export interface FileRoutesByTo {
   '/api/public/crm-media': typeof ApiPublicCrmMediaRoute
   '/api/public/desktop-app': typeof ApiPublicDesktopAppRoute
   '/api/public/header-image': typeof ApiPublicHeaderImageRoute
-  '/api/public/f/$id': typeof ApiPublicFIdRoute
   '/api/public/jobs/github-backup': typeof ApiPublicJobsGithubBackupRoute
 }
 export interface FileRoutesById {
@@ -243,6 +243,7 @@ export interface FileRoutesById {
   '/user': typeof UserRoute
   '/acts_/add': typeof ActsAddRoute
   '/acts_/join': typeof ActsJoinRoute
+  '/s/$code': typeof SCodeRoute
   '/acts/rate/$token': typeof ActsRateTokenRoute
   '/api/public/acts-bridge': typeof ApiPublicActsBridgeRoute
   '/api/public/app-version': typeof ApiPublicAppVersionRoute
@@ -262,7 +263,6 @@ export interface FileRoutesById {
   '/api/public/crm-media': typeof ApiPublicCrmMediaRoute
   '/api/public/desktop-app': typeof ApiPublicDesktopAppRoute
   '/api/public/header-image': typeof ApiPublicHeaderImageRoute
-  '/api/public/f/$id': typeof ApiPublicFIdRoute
   '/api/public/jobs/github-backup': typeof ApiPublicJobsGithubBackupRoute
 }
 export interface FileRouteTypes {
@@ -274,6 +274,7 @@ export interface FileRouteTypes {
     | '/user'
     | '/acts/add'
     | '/acts/join'
+    | '/s/$code'
     | '/acts/rate/$token'
     | '/api/public/acts-bridge'
     | '/api/public/app-version'
@@ -293,7 +294,6 @@ export interface FileRouteTypes {
     | '/api/public/crm-media'
     | '/api/public/desktop-app'
     | '/api/public/header-image'
-    | '/api/public/f/$id'
     | '/api/public/jobs/github-backup'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -303,6 +303,7 @@ export interface FileRouteTypes {
     | '/user'
     | '/acts/add'
     | '/acts/join'
+    | '/s/$code'
     | '/acts/rate/$token'
     | '/api/public/acts-bridge'
     | '/api/public/app-version'
@@ -322,7 +323,6 @@ export interface FileRouteTypes {
     | '/api/public/crm-media'
     | '/api/public/desktop-app'
     | '/api/public/header-image'
-    | '/api/public/f/$id'
     | '/api/public/jobs/github-backup'
   id:
     | '__root__'
@@ -332,6 +332,7 @@ export interface FileRouteTypes {
     | '/user'
     | '/acts_/add'
     | '/acts_/join'
+    | '/s/$code'
     | '/acts/rate/$token'
     | '/api/public/acts-bridge'
     | '/api/public/app-version'
@@ -351,7 +352,6 @@ export interface FileRouteTypes {
     | '/api/public/crm-media'
     | '/api/public/desktop-app'
     | '/api/public/header-image'
-    | '/api/public/f/$id'
     | '/api/public/jobs/github-backup'
   fileRoutesById: FileRoutesById
 }
@@ -362,6 +362,7 @@ export interface RootRouteChildren {
   UserRoute: typeof UserRoute
   ActsAddRoute: typeof ActsAddRoute
   ActsJoinRoute: typeof ActsJoinRoute
+  SCodeRoute: typeof SCodeRoute
   ApiPublicActsBridgeRoute: typeof ApiPublicActsBridgeRoute
   ApiPublicAppVersionRoute: typeof ApiPublicAppVersionRoute
   ApiPublicBotButtonLockRoute: typeof ApiPublicBotButtonLockRoute
@@ -380,7 +381,6 @@ export interface RootRouteChildren {
   ApiPublicCrmMediaRoute: typeof ApiPublicCrmMediaRoute
   ApiPublicDesktopAppRoute: typeof ApiPublicDesktopAppRoute
   ApiPublicHeaderImageRoute: typeof ApiPublicHeaderImageRoute
-  ApiPublicFIdRoute: typeof ApiPublicFIdRoute
   ApiPublicJobsGithubBackupRoute: typeof ApiPublicJobsGithubBackupRoute
 }
 
@@ -426,6 +426,13 @@ declare module '@tanstack/react-router' {
       path: '/acts/join'
       fullPath: '/acts/join'
       preLoaderRoute: typeof ActsJoinRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/s/$code': {
+      id: '/s/$code'
+      path: '/s/$code'
+      fullPath: '/s/$code'
+      preLoaderRoute: typeof SCodeRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/acts/rate/$token': {
@@ -561,13 +568,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicHeaderImageRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/api/public/f/$id': {
-      id: '/api/public/f/$id'
-      path: '/api/public/f/$id'
-      fullPath: '/api/public/f/$id'
-      preLoaderRoute: typeof ApiPublicFIdRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/api/public/jobs/github-backup': {
       id: '/api/public/jobs/github-backup'
       path: '/api/public/jobs/github-backup'
@@ -595,6 +595,7 @@ const rootRouteChildren: RootRouteChildren = {
   UserRoute: UserRoute,
   ActsAddRoute: ActsAddRoute,
   ActsJoinRoute: ActsJoinRoute,
+  SCodeRoute: SCodeRoute,
   ApiPublicActsBridgeRoute: ApiPublicActsBridgeRoute,
   ApiPublicAppVersionRoute: ApiPublicAppVersionRoute,
   ApiPublicBotButtonLockRoute: ApiPublicBotButtonLockRoute,
@@ -613,7 +614,6 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicCrmMediaRoute: ApiPublicCrmMediaRoute,
   ApiPublicDesktopAppRoute: ApiPublicDesktopAppRoute,
   ApiPublicHeaderImageRoute: ApiPublicHeaderImageRoute,
-  ApiPublicFIdRoute: ApiPublicFIdRoute,
   ApiPublicJobsGithubBackupRoute: ApiPublicJobsGithubBackupRoute,
 }
 export const routeTree = rootRouteImport

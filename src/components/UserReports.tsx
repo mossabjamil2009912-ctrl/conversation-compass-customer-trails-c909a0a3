@@ -171,10 +171,14 @@ export function UserReports({ lines, total, dailyKwh, loads, city, customer, quo
         const { buildSld } = await import("@/lib/sld-pdf");
         const { htmlPagesToPdf } = await import("@/lib/html-pdf");
         const make: Record<string, () => Promise<Uint8Array | null>> = {
-          quote: async () => (quotePdf ? quotePdf() : null),
-          pvsyst: () => pvBytes(15, "s", 5),
-          sld: () => buildSld(who, spec, new Date(), items, { theme: "light", orientation: "portrait" }),
-          feasibility: async () => htmlPagesToPdf(await feasHtml(who, 1.1, 12, 100)),
+          system: async () => {
+            const parts: Uint8Array[] = [];
+            if (quotePdf) parts.push(await quotePdf());
+            parts.push(await pvBytes(15, "s", 5));
+            parts.push(await htmlPagesToPdf(await feasHtml(who, 1.1, 12, 100)));
+            parts.push(await buildSld(who, spec, new Date(), items, { theme: "light", orientation: "portrait" }));
+            return mergePdfs(parts);
+          },
         };
         for (const sl of prep.slots) {
           const bin = await make[sl.kind]?.().catch(() => null);
@@ -195,7 +199,7 @@ export function UserReports({ lines, total, dailyKwh, loads, city, customer, quo
     <button type="button" disabled={busy} onClick={() => void sld()} className={big}>{busy && !dlg ? "جارٍ الإنشاء..." : "مخطط SLD"}</button>
     <button type="button" onClick={() => setDlg("fe")} className={big}>دراسة الجدوى الاقتصادية</button>
     <button type="button" disabled={sysBusy} onClick={() => void systemFile()} className={`${big} flex items-center justify-center gap-1.5 border-s-blue bg-card text-s-blue disabled:opacity-60`}><FolderOpen className="h-4 w-4" />{sysBusy ? "جارٍ تجهيز ملف المنظومة..." : "ملف المنظومة"}</button>
-    {smsState !== "idle" && <p className={`text-center text-xs font-semibold ${smsState === "fail" ? "text-destructive" : "text-muted-foreground"}`}>{smsState === "busy" ? "جارٍ إرسال روابط الملفات إلى جوالك..." : smsState === "sent" ? "تم إرسال روابط الملفات إلى جوالك برسالة نصية" : "تعذر إرسال الرسالة النصية، يمكنك تحميل الملفات من هنا"}</p>}
+    {smsState !== "idle" && <p className={`text-center text-xs font-semibold ${smsState === "fail" ? "text-destructive" : "text-muted-foreground"}`}>{smsState === "busy" ? "جارٍ إرسال رابط ملف المنظومة إلى جوالك..." : smsState === "sent" ? "تم إرسال رابط ملف المنظومة إلى جوالك برسالة نصية" : "تعذر إرسال الرسالة النصية، يمكنك تحميل الملفات من هنا"}</p>}
     {err && !dlg && <p className="text-center text-xs font-semibold text-destructive">{err}</p>}
     {dlg && <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/60 p-4" onClick={() => !busy && setDlg(null)}>
       <div className="flex w-full max-w-sm flex-col gap-3 rounded-xl bg-card p-4 shadow-xl" onClick={(e) => e.stopPropagation()}>

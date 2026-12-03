@@ -37,16 +37,14 @@ export const sendStudySms = createServerFn({ method: "POST" })
     const { data: row } = await sb.from("study_sms").select("phone,status").eq("code", data.code).maybeSingle();
     if (!row || row.status !== "pending") throw new Error("طلب غير صالح");
     const { data: files } = await sb.storage.from(BUCKET).list(data.code);
-    const have = new Set((files ?? []).map((f) => f.name.replace(/\.pdf$/, "")));
-    const base = new URL(data.origin).origin;
-    const links = Object.fromEntries(STUDY_KINDS.filter((k) => have.has(k)).map((k) => [k, `${base}/api/public/f/${data.code}${STUDY_KINDS.indexOf(k) + 1}`] as const));
-    if (!Object.keys(links).length) throw new Error("لا توجد ملفات");
+    if (!(files ?? []).some((f) => f.name === "system.pdf")) throw new Error("لا توجد ملفات");
+    const link = `${new URL(data.origin).origin}/s/${data.code}`;
     const key = process.env["QUICKCONNECT_API_KEY"];
     if (!key) throw new Error("SMS not configured");
     const res = await fetch(`${QC_API}/messages`, {
       method: "POST",
       headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json", "Idempotency-Key": data.code },
-      body: JSON.stringify({ to: row.phone, body: studySmsBody(links), channel: "sms" }),
+      body: JSON.stringify({ to: row.phone, body: studySmsBody(link), channel: "sms" }),
     });
     const txt = await res.text();
     await sb.from("study_sms").update({ status: res.ok ? "sent" : "failed", error: res.ok ? null : txt.slice(0, 500) }).eq("code", data.code);
