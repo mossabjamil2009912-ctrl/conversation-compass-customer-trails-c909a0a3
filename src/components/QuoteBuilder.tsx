@@ -5,7 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { Search, FilePlus2, Save, Minus, Plus, Trash2, Check, Zap, Battery, Sun, Box, ShieldCheck, Server, Home, Cpu, Cable, Wrench, Printer, History, Share2, X, Download } from "lucide-react";
 import { FileActions } from "@/components/FileActions";
-import { UserReports } from "@/components/UserReports";
+import { UserReports, smsSent } from "@/components/UserReports";
 import { listCatalog, listCustomers, saveQuote, listQuotes, sendAttachment, ensureCustomerByPhone, uploadQuotePdf, getKwhPrice, setKwhPrice, getFormulas } from "@/lib/crm.functions";
 import { offlineQuery } from "@/lib/offline-cache";
 import { BOT_PRESETS } from "@/lib/bot-presets";
@@ -1137,7 +1137,7 @@ export function QuoteBuilder({ pw, initialCustomerId, userMode = false }: { pw: 
       </section>
 
       {(!userMode || uQuote) && <aside className="flex min-h-0 min-w-0 flex-col gap-1.5 rounded-xl border bg-card p-2 shadow-sm">
-        {userMode && shownOnce && !preview && !smsPhone ? <PhoneGate onDone={setSmsPhone} /> : userMode && shownOnce && !preview ? <div className="flex flex-col gap-3 py-8">
+        {userMode && shownOnce && !preview && !smsPhone ? <PhoneGate onDone={(ph) => { smsSent.phone = null; setSmsPhone(ph); }} /> : userMode && shownOnce && !preview ? <div className="flex flex-col gap-3 py-8">
           <button type="button" onClick={() => generate(chosen, true)} disabled={busy} className="rounded-xl bg-primary px-3 py-3 text-sm font-bold text-primary-foreground disabled:opacity-50">{busy ? "جارٍ الإنشاء..." : "عرض السعر"}</button>
           <UserReports smsPhone={smsPhone} quotePdf={async () => Uint8Array.from(atob(await quotePdfBase64(no ?? "ACTES-Q-" + Date.now().toString().slice(-6), cust, orderLines(chosen, catOfLine), notes)), (ch) => ch.charCodeAt(0))} lines={chosen.map((l) => ({ key: l.key, name: l.name, qty: l.qty, price: l.price, category: catOfKey(l.key), specs: l.specs }))} total={total} dailyKwh={reportDaily} loads={reportLoads} city={cust.city} customer={cust.name} />
           <button type="button" onClick={startOver} className="rounded-xl border px-3 py-3 text-sm font-bold">الرجوع للبداية</button>

@@ -38,6 +38,9 @@ type View = { title: string; url?: string; html?: string; file: string; isSld?: 
 const big = "rounded-xl border px-3 py-3 text-sm font-bold";
 const chip = (on: boolean) => `rounded-lg border px-2 py-2 text-xs font-bold ${on ? "border-primary bg-primary/10 text-primary" : "bg-card"}`;
 
+/** Last phone the system file was texted to; survives the results screen remounting. */
+export const smsSent: { phone: string | null } = { phone: null };
+
 export function UserReports({ lines, total, dailyKwh, loads, city, customer, quotePdf, smsPhone }: { lines: ReportLine[]; total: number; dailyKwh: number | null; loads?: number[] | null | undefined; city: string; customer: string; quotePdf?: (() => Promise<Uint8Array>) | undefined; smsPhone?: string | null | undefined }) {
   const siteFn = useServerFn(getStudySite);
   const spec = specFromLines(lines);
@@ -170,10 +173,9 @@ export function UserReports({ lines, total, dailyKwh, loads, city, customer, quo
   // SMS: once a phone is given, build the four PDFs (default settings), upload them and text the links.
   const prepFn = useServerFn(prepareStudySms); const sendFn = useServerFn(sendStudySms);
   const [smsState, setSmsState] = useState<"idle" | "busy" | "sent" | "fail">("idle");
-  const smsDone = useRef<string | null>(null);
   useEffect(() => {
-    if (!smsPhone || !spec || smsDone.current === smsPhone) return;
-    smsDone.current = smsPhone; setSmsState("busy"); toast("سيصلك ملف المنظومة إلى جوالك خلال لحظات...");
+    if (!smsPhone || !spec || smsSent.phone === smsPhone) return;
+    smsSent.phone = smsPhone; setSmsState("busy"); toast("سيصلك ملف المنظومة إلى جوالك خلال لحظات...");
     void (async () => {
       try {
         const libs = Promise.all([import("@/lib/sld-pdf"), import("@/lib/html-pdf")]);
