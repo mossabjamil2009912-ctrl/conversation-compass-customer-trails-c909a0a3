@@ -10,3 +10,4 @@
 - [x] Reconnect GitHub API and n8n in the new workspace (again)
 - [x] Search official datasheets for remaining empty battery/inverter facets
 - [x] Export full data snapshot to data/backup and commit
+- [x] Shorten the system-file SMS link automatically and verify one-segment delivery payloads.

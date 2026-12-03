@@ -4,6 +4,7 @@ export type StudyKind = (typeof STUDY_KINDS)[number];
 
 export const CONTACT_PHONE = "773903901";
 export const SMS_COOLDOWN_MS = 2 * 60 * 1000;
+export const SMS_SINGLE_PART_LIMIT = 70;
 
 const toLatin = (s: string) => s.replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x660));
 /** Yemeni mobile (77/78/73/71/70, 9 digits, optional 0/967/+967) → "+9677XXXXXXXX", else null. */
@@ -17,5 +18,7 @@ export function normalizeYemeniPhone(raw: string): string | null {
 
 /** One short SMS: a single link to the merged «ملف المنظومة». */
 export function studySmsBody(link: string): string {
-  return `أكتس: ملف منظومتك جاهز\n${link}\nللاستفسار ${CONTACT_PHONE}`;
+  const body = `شركة أكتس: ملف منظومتك جاهز\n${link}\nللإستفسار ${CONTACT_PHONE}`;
+  if (body.length > SMS_SINGLE_PART_LIMIT) throw new Error("رابط الرسالة أطول من الحد المسموح");
+  return body;
 }

@@ -6,7 +6,7 @@ const QC_API = "https://aalcgjgocszngpcqzjih.supabase.co/functions/v1/public-api
 const BUCKET = "study-files";
 const newCode = () => Array.from(crypto.getRandomValues(new Uint8Array(8)), (b) => "abcdefghjkmnpqrstuvwxyz23456789"[b % 31]).join("");
 
-/** Step 1: reserve a link code for a phone and return signed upload slots for the four PDFs. */
+/** Step 1: reserve a link code for a phone and return the merged PDF upload slot. */
 export const prepareStudySms = createServerFn({ method: "POST" })
   .inputValidator((d) => z.object({ phone: z.string().max(30), customer: z.string().max(120).optional() }).parse(d))
   .handler(async ({ data }) => {
@@ -29,7 +29,7 @@ export const prepareStudySms = createServerFn({ method: "POST" })
     return { skipped: false as const, code, slots };
   });
 
-/** Step 2: after uploads, send the SMS with short links to the uploaded files. */
+/** Step 2: after upload, shorten the system-file link and send one SMS segment. */
 export const sendStudySms = createServerFn({ method: "POST" })
   .inputValidator((d) => z.object({ code: z.string().regex(/^[a-z0-9]{8}$/), origin: z.string().url() }).parse(d))
   .handler(async ({ data }) => {
@@ -41,10 +41,13 @@ export const sendStudySms = createServerFn({ method: "POST" })
     const link = `${new URL(data.origin).origin}/s/${data.code}`;
     const key = process.env["QUICKCONNECT_API_KEY"];
     if (!key) throw new Error("SMS not configured");
+    const { shortenStudyLink } = await import("@/lib/study-link.server");
+    const shortLink = await shortenStudyLink(link);
+    const body = studySmsBody(shortLink);
     const res = await fetch(`${QC_API}/messages`, {
       method: "POST",
       headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json", "Idempotency-Key": data.code },
-      body: JSON.stringify({ to: row.phone, body: studySmsBody(link), channel: "sms" }),
+      body: JSON.stringify({ to: row.phone, body, channel: "sms" }),
     });
     const txt = await res.text();
     await sb.from("study_sms").update({ status: res.ok ? "sent" : "failed", error: res.ok ? null : txt.slice(0, 500) }).eq("code", data.code);
