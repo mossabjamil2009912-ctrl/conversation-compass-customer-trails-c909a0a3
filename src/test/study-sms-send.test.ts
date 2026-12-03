@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 const mocks = vi.hoisted(() => ({
   maybeSingle: vi.fn(),
   list: vi.fn(),
+  download: vi.fn(),
   update: vi.fn(),
 }));
 
@@ -15,7 +16,7 @@ vi.mock("@/lib/db.server", () => ({
       select: () => ({ eq: () => ({ maybeSingle: mocks.maybeSingle }) }),
       update: mocks.update,
     }),
-    storage: { from: () => ({ list: mocks.list }) },
+    storage: { from: () => ({ list: mocks.list, download: mocks.download }) },
   },
 }));
 
@@ -35,6 +36,8 @@ describe("study SMS dispatch", () => {
     vi.stubEnv("QUICKCONNECT_API_KEY", "test-only-not-a-real-key");
     mocks.maybeSingle.mockResolvedValue({ data: { phone: "+967773903901", status: "pending" } });
     mocks.list.mockResolvedValue({ data: [{ name: "system.pdf" }] });
+    const pdf = new Uint8Array(20_000); pdf.set([37, 80, 68, 70, 45]);
+    mocks.download.mockResolvedValue({ data: { arrayBuffer: async () => pdf.buffer } });
     mocks.update.mockReturnValue({ eq: vi.fn().mockResolvedValue({ error: null }) });
   }
 
@@ -63,5 +66,14 @@ describe("study SMS dispatch", () => {
     await expect(send({ data: { code: "abcdefgh", origin: "https://example.com" } })).rejects.toThrow();
     expect(fetchMock).not.toHaveBeenCalled();
     expect(mocks.update).not.toHaveBeenCalled();
+  });
+
+  it("never sends when the uploaded file is empty or not a PDF", async () => {
+    prepare();
+    mocks.download.mockResolvedValue({ data: { arrayBuffer: async () => new ArrayBuffer(50) } });
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    await expect(send({ data: { code: "abcdefgh", origin: "https://example.com" } })).rejects.toThrow();
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 });

@@ -19,3 +19,6 @@
 - [x] Switch SMS links to the separate redirector and shorten the wording to fit 70 characters (69 total); send only after upload.
 - [x] Reconnect GitHub API in the new workspace; verified account access (HTTP 200) and the backup repository's main branch (HTTP 200).
 - [x] Reconnect n8n in the new workspace; verified workflow listing (HTTP 200), the app's n8n server address matches the connected instance, and the webhook endpoints respond (no real message sent).
+
+- [x] Send study SMS link only after the system PDF is verified ready
+- [x] Short link opens the file directly with a top download button

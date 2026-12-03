@@ -2,6 +2,9 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { STUDY_KINDS, SMS_COOLDOWN_MS, normalizeYemeniPhone, studyIntroBody, studyLinkBody } from "@/lib/study-sms";
 
+/** A finished system file: real size and a PDF header. */
+export const isReadyPdf = (b: Uint8Array) => b.length >= 10_000 && String.fromCharCode(...b.slice(0, 5)) === "%PDF-";
+
 const QC_API = "https://aalcgjgocszngpcqzjih.supabase.co/functions/v1/public-api";
 const BUCKET = "study-files";
 const newCode = () => Array.from(crypto.getRandomValues(new Uint8Array(8)), (b) => "abcdefghjkmnpqrstuvwxyz23456789"[b % 31]).join("");
@@ -38,6 +41,9 @@ export const sendStudySms = createServerFn({ method: "POST" })
     if (!row || row.status !== "pending") throw new Error("طلب غير صالح");
     const { data: files } = await sb.storage.from(BUCKET).list(data.code);
     if (!(files ?? []).some((f) => f.name === "system.pdf")) throw new Error("لا توجد ملفات");
+    const dl = await sb.storage.from(BUCKET).download(`${data.code}/system.pdf`);
+    const bytes = dl.data ? new Uint8Array(await dl.data.arrayBuffer()) : null;
+    if (!bytes || !isReadyPdf(bytes)) throw new Error("ملف المنظومة غير جاهز");
     const key = process.env["QUICKCONNECT_API_KEY"];
     if (!key) throw new Error("SMS not configured");
     const { buildStudyLink } = await import("@/lib/study-link.server");
