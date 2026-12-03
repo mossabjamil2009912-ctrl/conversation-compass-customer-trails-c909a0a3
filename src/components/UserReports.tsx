@@ -1,7 +1,9 @@
 import { PdfView } from "@/components/PdfView";
 import { HtmlZoomView } from "@/components/HtmlZoomView";
 // User-mode study buttons shown after the quote: PVsyst, SLD diagram, economic feasibility.
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { supabase } from "@/integrations/supabase/client";
+import { prepareStudySms, sendStudySms } from "@/lib/study-sms.functions";
 import { useServerFn } from "@tanstack/react-start";
 import { X, Sun, Moon, RotateCw, FolderOpen } from "lucide-react";
 import { FileActions } from "@/components/FileActions";
@@ -35,7 +37,7 @@ type View = { title: string; url?: string; html?: string; file: string; isSld?: 
 const big = "rounded-xl border px-3 py-3 text-sm font-bold";
 const chip = (on: boolean) => `rounded-lg border px-2 py-2 text-xs font-bold ${on ? "border-primary bg-primary/10 text-primary" : "bg-card"}`;
 
-export function UserReports({ lines, total, dailyKwh, loads, city, customer, quotePdf }: { lines: ReportLine[]; total: number; dailyKwh: number | null; loads?: number[] | null | undefined; city: string; customer: string; quotePdf?: (() => Promise<Uint8Array>) | undefined }) {
+export function UserReports({ lines, total, dailyKwh, loads, city, customer, quotePdf, smsPhone }: { lines: ReportLine[]; total: number; dailyKwh: number | null; loads?: number[] | null | undefined; city: string; customer: string; quotePdf?: (() => Promise<Uint8Array>) | undefined; smsPhone?: string | null | undefined }) {
   const siteFn = useServerFn(getStudySite);
   const spec = specFromLines(lines);
   const items = itemsFromLines(lines);
@@ -155,6 +157,34 @@ export function UserReports({ lines, total, dailyKwh, loads, city, customer, quo
       setView((prev) => { if (prev?.url) URL.revokeObjectURL(prev.url); return { title: "ملف المنظومة", url: URL.createObjectURL(pdf), file: `ملف المنظومة - ${who}.pdf`, pdf }; });
     } catch (e) { setErr("تعذر تجهيز ملف المنظومة: " + (e as Error).message); } finally { setSysBusy(false); }
   };
+  // SMS: once a phone is given, build the four PDFs (default settings), upload them and text the links.
+  const prepFn = useServerFn(prepareStudySms); const sendFn = useServerFn(sendStudySms);
+  const [smsState, setSmsState] = useState<"idle" | "busy" | "sent" | "fail">("idle");
+  const smsDone = useRef<string | null>(null);
+  useEffect(() => {
+    if (!smsPhone || !spec || smsDone.current === smsPhone) return;
+    smsDone.current = smsPhone; setSmsState("busy");
+    void (async () => {
+      try {
+        const prep = await prepFn({ data: { phone: smsPhone, customer: who } });
+        if (prep.skipped) { setSmsState("sent"); return; }
+        const { buildSld } = await import("@/lib/sld-pdf");
+        const { htmlPagesToPdf } = await import("@/lib/html-pdf");
+        const make: Record<string, () => Promise<Uint8Array | null>> = {
+          quote: async () => (quotePdf ? quotePdf() : null),
+          pvsyst: () => pvBytes(15, "s", 5),
+          sld: () => buildSld(who, spec, new Date(), items, { theme: "light", orientation: "portrait" }),
+          feasibility: async () => htmlPagesToPdf(await feasHtml(who, 1.1, 12, 100)),
+        };
+        for (const sl of prep.slots) {
+          const bin = await make[sl.kind]?.().catch(() => null);
+          if (bin) await supabase.storage.from("study-files").uploadToSignedUrl(sl.path, sl.token, pdfBlob(bin), { contentType: "application/pdf" });
+        }
+        await sendFn({ data: { code: prep.code, origin: window.location.origin } });
+        setSmsState("sent");
+      } catch { setSmsState("fail"); }
+    })();
+  }, [smsPhone]); // eslint-disable-line react-hooks/exhaustive-deps
   const close = () => { if (view?.url) URL.revokeObjectURL(view.url); setView(null); };
   useBackLayer(dlg !== null, () => { if (!busy) setDlg(null); });
   useBackLayer(view !== null, close);
@@ -165,6 +195,7 @@ export function UserReports({ lines, total, dailyKwh, loads, city, customer, quo
     <button type="button" disabled={busy} onClick={() => void sld()} className={big}>{busy && !dlg ? "جارٍ الإنشاء..." : "مخطط SLD"}</button>
     <button type="button" onClick={() => setDlg("fe")} className={big}>دراسة الجدوى الاقتصادية</button>
     <button type="button" disabled={sysBusy} onClick={() => void systemFile()} className={`${big} flex items-center justify-center gap-1.5 border-s-blue bg-card text-s-blue disabled:opacity-60`}><FolderOpen className="h-4 w-4" />{sysBusy ? "جارٍ تجهيز ملف المنظومة..." : "ملف المنظومة"}</button>
+    {smsState !== "idle" && <p className={`text-center text-xs font-semibold ${smsState === "fail" ? "text-destructive" : "text-muted-foreground"}`}>{smsState === "busy" ? "جارٍ إرسال روابط الملفات إلى جوالك..." : smsState === "sent" ? "تم إرسال روابط الملفات إلى جوالك برسالة نصية" : "تعذر إرسال الرسالة النصية، يمكنك تحميل الملفات من هنا"}</p>}
     {err && !dlg && <p className="text-center text-xs font-semibold text-destructive">{err}</p>}
     {dlg && <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/60 p-4" onClick={() => !busy && setDlg(null)}>
       <div className="flex w-full max-w-sm flex-col gap-3 rounded-xl bg-card p-4 shadow-xl" onClick={(e) => e.stopPropagation()}>

@@ -949,6 +949,37 @@ export type Database = {
           },
         ]
       }
+      study_sms: {
+        Row: {
+          code: string
+          created_at: string
+          customer: string | null
+          error: string | null
+          id: string
+          phone: string
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          code: string
+          created_at?: string
+          customer?: string | null
+          error?: string | null
+          id?: string
+          phone: string
+          status?: string
+        }
+        Update: {
+          code?: string
+          created_at?: string
+          customer?: string | null
+          error?: string | null
+          id?: string
+          phone?: string
+          status?: string
+        }
+        Relationships: []
+      }
       support_tickets: {
         Row: {
           assigned_to: string | null

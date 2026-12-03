@@ -20,6 +20,7 @@ import { applyStorage, hvCapacity, storageAvailable, STORAGE_LABELS, STORAGE_GRO
 import { extraBundles, isExtraKey, MOUNT_PREFIX, offersExtras, type ExtraSel } from "@/lib/extra-bundles";
 import logoClean from "@/assets/actes-logo-clean.png";
 import { Button } from "@/components/ui/button";
+import { normalizeYemeniPhone } from "@/lib/study-sms";
 
 type Row = Awaited<ReturnType<typeof listCatalog>>[number];
 type Line = { key: string; name: string; unit: string | null; price: number; qty: number; specs: string[]; auto?: boolean };
@@ -411,9 +412,22 @@ function keySpecs(r: { specs?: unknown } | undefined): string[] {
 const STORAGE_KEY_RE: Record<string, RegExp> = { h112s: /HITHIUM_16K_HV/, m1: /PYLON_M1_/, m5: /PYLON_M5/, m1d: /PYLON_M1D/, reef: /REEFMAGIC/, cab261: /261/, cab313: /313/, cab112: /112C/i };
 const Specs = ({ r }: { r: { specs?: unknown } | undefined }) => { const l = keySpecs(r); return l.length ? <div className="mt-0.5 text-[11px] font-normal leading-snug text-muted-foreground">{l.join(" · ")}</div> : null; };
 
+// User mode: the customer's Yemeni mobile is asked before the quote/study buttons; the files' links are then sent by SMS.
+function PhoneGate({ onDone }: { onDone: (p: string) => void }) {
+  const [v, setV] = useState(""); const [bad, setBad] = useState(false);
+  const go = () => { const p = normalizeYemeniPhone(v); if (!p) { setBad(true); return; } onDone(p); };
+  return <form onSubmit={(e) => { e.preventDefault(); go(); }} className="flex flex-col gap-3 py-8">
+    <div className="text-center text-sm font-bold">أدخل رقم جوالك لتصلك روابط الملفات برسالة نصية</div>
+    <input dir="ltr" inputMode="tel" autoFocus value={v} onChange={(e) => { setV(e.target.value); setBad(false); }} placeholder="77xxxxxxx" aria-label="رقم الجوال" className="h-12 rounded-xl border bg-background px-3 text-center text-lg font-bold tracking-wider" />
+    {bad && <p className="text-center text-xs font-semibold text-destructive">أدخل رقماً يمنياً صحيحاً من 9 أرقام يبدأ بـ 77 أو 78 أو 73 أو 71 أو 70</p>}
+    <button type="submit" className="rounded-xl bg-primary px-3 py-3 text-sm font-bold text-primary-foreground">عرض المنظومة والدراسات</button>
+  </form>;
+}
+
 export function QuoteBuilder({ pw, initialCustomerId, userMode = false }: { pw: string; initialCustomerId?: string | null; userMode?: boolean }) {
   const listC = useServerFn(listCatalog), listCu = useServerFn(listCustomers), save = useServerFn(saveQuote), sendA = useServerFn(sendAttachment), listQ = useServerFn(listQuotes), ensureC = useServerFn(ensureCustomerByPhone), upPdf = useServerFn(uploadQuotePdf);
   const [sharePhone, setSharePhone] = useState("");
+  const [smsPhone, setSmsPhone] = useState<string | null>(null);
   const { data: rows = [] } = useQuery(offlineQuery({ queryKey: userMode ? ["user-quote", "catalog"] : ["catalog"], queryFn: () => listC({ data: { pw } }) }));
   const { data: customers = [], refetch: refetchCu } = useQuery(offlineQuery({ queryKey: userMode ? ["user-quote", "customers"] : ["quote-customers"], queryFn: () => userMode ? Promise.resolve([]) : listCu({ data: { pw } }) }));
   const { data: quotes = [], refetch: refetchQ } = useQuery(offlineQuery({ queryKey: userMode ? ["user-quote", "quotes"] : ["quotes"], queryFn: () => listQ({ data: { pw } }) }));
@@ -1123,9 +1137,9 @@ export function QuoteBuilder({ pw, initialCustomerId, userMode = false }: { pw: 
       </section>
 
       {(!userMode || uQuote) && <aside className="flex min-h-0 min-w-0 flex-col gap-1.5 rounded-xl border bg-card p-2 shadow-sm">
-        {userMode && shownOnce && !preview ? <div className="flex flex-col gap-3 py-8">
+        {userMode && shownOnce && !preview && !smsPhone ? <PhoneGate onDone={setSmsPhone} /> : userMode && shownOnce && !preview ? <div className="flex flex-col gap-3 py-8">
           <button type="button" onClick={() => generate(chosen, true)} disabled={busy} className="rounded-xl bg-primary px-3 py-3 text-sm font-bold text-primary-foreground disabled:opacity-50">{busy ? "جارٍ الإنشاء..." : "عرض السعر"}</button>
-          <UserReports quotePdf={async () => Uint8Array.from(atob(await quotePdfBase64(no ?? "ACTES-Q-" + Date.now().toString().slice(-6), cust, orderLines(chosen, catOfLine), notes)), (ch) => ch.charCodeAt(0))} lines={chosen.map((l) => ({ key: l.key, name: l.name, qty: l.qty, price: l.price, category: catOfKey(l.key), specs: l.specs }))} total={total} dailyKwh={reportDaily} loads={reportLoads} city={cust.city} customer={cust.name} />
+          <UserReports smsPhone={smsPhone} quotePdf={async () => Uint8Array.from(atob(await quotePdfBase64(no ?? "ACTES-Q-" + Date.now().toString().slice(-6), cust, orderLines(chosen, catOfLine), notes)), (ch) => ch.charCodeAt(0))} lines={chosen.map((l) => ({ key: l.key, name: l.name, qty: l.qty, price: l.price, category: catOfKey(l.key), specs: l.specs }))} total={total} dailyKwh={reportDaily} loads={reportLoads} city={cust.city} customer={cust.name} />
           <button type="button" onClick={startOver} className="rounded-xl border px-3 py-3 text-sm font-bold">الرجوع للبداية</button>
         </div> : <>
         {!userMode && <select value={custId ?? ""} onChange={(e) => pickCustomer(e.target.value)} className="rounded-md border bg-background px-2 py-1 text-xs">

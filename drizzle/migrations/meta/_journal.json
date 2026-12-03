@@ -8,6 +8,13 @@
       "when": 1796243094462,
       "tag": "0000_import_actes_schema",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1796262734782,
+      "tag": "0001_create_study_sms",
+      "breakpoints": true
     }
   ]
 }
