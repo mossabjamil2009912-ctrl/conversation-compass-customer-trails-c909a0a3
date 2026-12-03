@@ -16,9 +16,15 @@ export function normalizeYemeniPhone(raw: string): string | null {
   return /^7[01378]\d{7}$/.test(s) ? "+967" + s : null;
 }
 
-/** One short SMS: a single link to the merged «ملف المنظومة». */
-export function studySmsBody(link: string): string {
-  const body = `أكتس: منظومتك\n${link}\nللإستفسار ${CONTACT_PHONE}`;
-  if (body.length > SMS_SINGLE_PART_LIMIT) throw new Error("رابط الرسالة أطول من الحد المسموح");
-  return body;
+const fit = (b: string) => {
+  if (b.length > SMS_SINGLE_PART_LIMIT) throw new Error("الرسالة أطول من الحد المسموح");
+  return b;
+};
+/** First SMS: company name + ready notice. */
+export function studyIntroBody(): string {
+  return fit("أكتس لأنظمة الطاقة وحلولها\nملف منظومتك جاهز ...");
+}
+/** Second SMS: the system-file link + inquiry number. */
+export function studyLinkBody(link: string): string {
+  return fit(`${link}\nللاستفسار : ${CONTACT_PHONE}`);
 }
