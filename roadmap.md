@@ -11,3 +11,4 @@
 - [x] Search official datasheets for remaining empty battery/inverter facets
 - [x] Export full data snapshot to data/backup and commit
 - [x] Shorten the system-file SMS link automatically and verify one-segment delivery payloads.
+- [x] Diagnose slow opening of the reported study link: measured 0.20s shortener, 0.61s app redirect, and 0.76s download for a 2.21 MB PDF; customer-side delay not reproduced.
