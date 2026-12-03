@@ -17,3 +17,5 @@
 - [x] Check ready-file access across the system button, SMS preparation/upload/send, shortener, app redirect, PDF viewer, and PDF merge helper: ready files are reused, not rebuilt on SMS-link opening; no background job or database function builds the file on opening.
 - [x] Verify the published `/s/<code>` redirect on the separate `acte.lovable.app` project without changing this project's URL; real file `znmv6xz2` returns the system-file page (HTTP 200).
 - [x] Switch SMS links to the separate redirector and shorten the wording to fit 70 characters (69 total); send only after upload.
+- [x] Reconnect GitHub API in the new workspace; verified account access (HTTP 200) and the backup repository's main branch (HTTP 200).
+- [x] Reconnect n8n in the new workspace; verified workflow listing (HTTP 200), the app's n8n server address matches the connected instance, and the webhook endpoints respond (no real message sent).
