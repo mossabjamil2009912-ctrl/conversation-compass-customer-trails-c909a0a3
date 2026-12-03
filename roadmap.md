@@ -12,5 +12,6 @@
 - [x] Export full data snapshot to data/backup and commit
 - [x] Shorten the system-file SMS link automatically and verify one-segment delivery payloads.
 - [x] Diagnose slow opening of the reported study link: measured 0.20s shortener, 0.61s app redirect, and 0.76s download for a 2.21 MB PDF; customer-side delay not reproduced.
-- [ ] Reconnect GitHub API after the latest workspace move.
-- [ ] Reconnect n8n after the latest workspace move.
+- [x] Reconnect GitHub API after the latest workspace move; verified account access (HTTP 200).
+- [x] Reconnect n8n after the latest workspace move; verified workflow access (HTTP 200).
+- [x] Check ready-file access across the system button, SMS preparation/upload/send, shortener, app redirect, PDF viewer, and PDF merge helper: ready files are reused, not rebuilt on SMS-link opening; no background job or database function builds the file on opening.
